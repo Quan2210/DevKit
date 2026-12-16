@@ -19,7 +19,8 @@ export type ToolIconName =
   | "contrast"
   | "blend"
   | "database"
-  | "diff";
+  | "diff"
+  | "app-window";
 
 /** `planned` tools have metadata but no route, nav entry, Home row or sitemap entry yet. */
 export type ToolStatus = "ready" | "planned";
@@ -123,6 +124,18 @@ export const TOOLS: ReadonlyArray<ToolMeta> = [
     status: "ready",
     icon: "file-text",
     routeFile: "routes/tools/markdown-preview.tsx",
+  },
+  {
+    id: "html-preview",
+    slug: "html-preview",
+    group: "writing",
+    titleKey: "tool.html.title",
+    descriptionKey: "tool.html.description",
+    keywords: ["html", "preview", "viewer", "render", "responsive", "css"],
+    priority: "P2",
+    status: "ready",
+    icon: "app-window",
+    routeFile: "routes/tools/html-preview.tsx",
   },
   {
     id: "text-compare",

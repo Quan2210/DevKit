@@ -119,6 +119,8 @@ async function loadLanguage(language: CodeEditorLanguage): Promise<Extension> {
       return (await import("@codemirror/lang-markdown")).markdown();
     case "css":
       return (await import("@codemirror/lang-css")).css();
+    case "html":
+      return (await import("@codemirror/lang-html")).html();
     case "text":
       return [];
   }

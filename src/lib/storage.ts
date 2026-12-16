@@ -1,4 +1,4 @@
-/** Every key is versioned and prefixed; only `mdDraft` ever holds user-entered content (`appearance` holds the chosen frame colours). */
+/** Every key is versioned and prefixed; only `mdDraft` ever holds user-entered content (the `html*` keys are display preferences) (`appearance` holds the chosen frame colours). */
 export const STORAGE_KEYS = {
   theme: "devkit:v1:theme",
   appearance: "devkit:v1:appearance",
@@ -9,6 +9,9 @@ export const STORAGE_KEYS = {
   mdBannerDismissed: "devkit:v1:md-banner-dismissed",
   mdDraftEnabled: "devkit:v1:md-draft-enabled",
   mdDraft: "devkit:v1:md-draft",
+  htmlView: "devkit:v1:html-view",
+  htmlDevice: "devkit:v1:html-device",
+  htmlStacked: "devkit:v1:html-stacked",
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];

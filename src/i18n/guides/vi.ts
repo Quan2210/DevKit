@@ -236,6 +236,41 @@ export const viGuides: Record<string, GuideBlock[]> = {
       ],
     },
   ],
+  html: [
+    { type: "h2", text: "Cách dùng" },
+    {
+      type: "ul",
+      items: [
+        "Dán hoặc viết HTML ở ô soạn, bản xem trước cập nhật sau khi bạn ngừng gõ. Mở tệp .html từ máy hoặc kéo thả vào ô soạn; tệp chỉ được đọc trong trình duyệt.",
+        "Chọn Điện thoại (375 px), Máy tính bảng (768 px) hoặc Máy tính để kiểm tra bố cục responsive và media query.",
+        "Dùng Soạn / Chia đôi / Xem để đổi bố cục, Xếp dọc để đặt ô soạn phía trên, và nút mở rộng để xem toàn màn hình.",
+        "Copy hoặc tải về đúng nội dung HTML bạn đã nhập.",
+      ],
+    },
+    { type: "h2", text: "An toàn và riêng tư" },
+    {
+      type: "ul",
+      items: [
+        "Bản xem trước nằm trong khung cách ly (sandbox): không chạy script, không gửi form, không mở cửa sổ mới, không đọc được dữ liệu của trang này.",
+        "Ảnh, stylesheet, font và video từ URL ngoài bị chặn theo mặc định vì mỗi tài nguyên khiến trình duyệt gửi request tới máy chủ khác. Chỉ tài nguyên nhúng sẵn (data URI) và CSS trong trang hiển thị được. Bạn có thể bật tài nguyên ngoài khi cần.",
+        "Nội dung không được lưu lại đâu cả.",
+      ],
+    },
+    { type: "h2", text: "Giới hạn" },
+    {
+      type: "ul",
+      items: [
+        "JavaScript không chạy, nên trang dựa vào script để hiển thị sẽ trống hoặc thiếu phần động.",
+        "Liên kết không mở trang khác; neo trong trang (#id) vẫn hoạt động.",
+        "Tệp tối đa 5 MB. Với HTML trên 1.000.000 ký tự, bản xem trước chỉ cập nhật khi bấm Cập nhật.",
+      ],
+    },
+    { type: "h2", text: "Câu hỏi thường gặp" },
+    {
+      type: "p",
+      text: "Vì sao trang của tôi không có hiệu ứng JavaScript? Công cụ này chỉ dựng HTML và CSS để giữ an toàn; chạy thử script hãy dùng trình duyệt hoặc trình soạn thảo của bạn.",
+    },
+  ],
   markdown: [
     { type: "h2", text: "Cách dùng" },
     {
