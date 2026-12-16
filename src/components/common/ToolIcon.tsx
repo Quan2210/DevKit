@@ -1,4 +1,5 @@
 import {
+  AppWindow,
   Binary,
   Blend,
   Braces,
@@ -28,6 +29,7 @@ const icons: Record<ToolIconName, LucideIcon> = {
   blend: Blend,
   database: Database,
   diff: Diff,
+  "app-window": AppWindow,
 };
 
 export function ToolIcon({

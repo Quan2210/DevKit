@@ -223,6 +223,16 @@ Không bắt buộc mọi tool phải có đủ hai cột Input/Output; chọn b
 
 **Ngoài phạm vi (Markdown Preview v1):** export PDF, hỗ trợ Mermaid/KaTeX, cộng tác realtime, lưu lên cloud. Có thể xem xét ở bản sau.
 
+## 3.13. HTML Preview — P2 *(bổ sung 2026-12-16)*
+
+**Mục tiêu:** dán/mở HTML và xem kết quả dựng ngay, kèm xem thử ở bề rộng điện thoại (375 px), máy tính bảng (768 px) và máy tính, theo trải nghiệm codeshack.io/html-viewer. UI/UX: `docs/design/html-preview-spec.md`.
+
+**Yêu cầu:** CodeMirror (HTML) + khung xem; Soạn/Chia đôi/Xem, Xếp dọc; mở tệp (≤ 5 MB, UTF-8, kéo thả), mẫu, xóa có hoàn tác, Undo/Redo; Copy HTML, Tải `.html` (nguyên văn input); mở rộng toàn màn hình.
+
+**Bảo mật/riêng tư:** `<iframe sandbox="">` (không script, form, popup, same-origin); CSP trong `srcdoc` chặn mọi request ra ngoài; "Tài nguyên ngoài" tắt sẵn, bật qua xác nhận (chỉ ảnh/CSS/font/media https, không script/frame/fetch). **Không chạy JavaScript** trong v1 (CSP toàn site). Không lưu nội dung.
+
+**Ngoài phạm vi:** lấy HTML từ URL, chia sẻ link, mở tab mới (cùng origin với app), Format HTML.
+
 ## 3.12. Text Compare — P1 *(bổ sung 2026-11-05)*
 
 **Mục tiêu:** so sánh hai văn bản thuần theo trải nghiệm của diffchecker.com/text-compare: nhập hai bên, bấm So sánh, xem hai ô canh thẳng hàng, sửa trực tiếp và sai khác tự cập nhật. UI/UX: `docs/design/text-compare-spec.md`.
@@ -327,6 +337,7 @@ Không bắt buộc mọi tool phải có đủ hai cột Input/Output; chọn b
 | `/tools/base64` | Base64 |
 | `/tools/uuid-generator` | UUID Generator |
 | `/tools/markdown-preview` | **Markdown Preview** *(mới)* |
+| `/tools/html-preview` | **HTML Preview** *(mới)* |
 | `/tools/color-picker` | Color Picker |
 | `/tools/color-palette` | Color Palette |
 | `/tools/color-contrast` | Color Contrast |

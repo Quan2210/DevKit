@@ -1,4 +1,4 @@
-export type CodeEditorLanguage = "json" | "xml" | "markdown" | "css" | "text";
+export type CodeEditorLanguage = "json" | "xml" | "markdown" | "css" | "html" | "text";
 
 export interface LineHighlight {
   /** 1-based line. */
