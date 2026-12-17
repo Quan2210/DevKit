@@ -6,6 +6,14 @@ export interface LineHighlight {
   kind: "added" | "removed" | "changed";
 }
 
+export interface RangeMatch {
+  /** UTF-16 offsets into the document. */
+  from: number;
+  to: number;
+  /** 1-based number shown before the match. */
+  ordinal: number;
+}
+
 export interface CodeEditorProps {
   value: string;
   /** Omit for read-only output. */
@@ -17,6 +25,8 @@ export interface CodeEditorProps {
   placeholder?: string;
   /** Lines to tint (compare view). */
   highlights?: ReadonlyArray<LineHighlight>;
+  /** Ranges to tint and number (regex matches). They follow edits until the owner recomputes them. */
+  matches?: ReadonlyArray<RangeMatch>;
   /** Caret position (UTF-16 offset), reported on every selection or content change. */
   onCursor?: (offset: number) => void;
 }

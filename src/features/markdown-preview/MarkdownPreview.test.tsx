@@ -85,7 +85,7 @@ describe("preview", () => {
     const writeText = vi.spyOn(navigator.clipboard, "writeText");
     renderTool();
     type("```js\nconst a = 1;\n```");
-    const button = await within(preview()).findByRole("button", { name: "Copy mã" });
+    const button = await within(preview()).findByRole("button", { name: "Sao chép mã" });
     expect(preview().querySelector(".hljs-keyword")).not.toBeNull();
     await user.click(button);
     expect(writeText).toHaveBeenLastCalledWith("const a = 1;\n");
@@ -299,10 +299,10 @@ describe("copy, download and clear", () => {
     type("# Tiêu đề\n\n<script>alert(1)</script>");
     await within(preview()).findByRole("heading");
 
-    await menu(user, "Copy", "Copy Markdown");
+    await menu(user, "Sao chép", "Sao chép Markdown");
     expect(writeText).toHaveBeenLastCalledWith("# Tiêu đề\n\n<script>alert(1)</script>");
 
-    await menu(user, "Copy", "Copy HTML");
+    await menu(user, "Sao chép", "Sao chép HTML");
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
     const html = writeText.mock.calls.at(-1)![0];
     expect(html).toContain("<h1");
@@ -339,7 +339,7 @@ describe("copy, download and clear", () => {
 
   it("Copy and Download are disabled for an empty document", () => {
     renderTool();
-    expect(screen.getByRole("button", { name: "Copy" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Sao chép" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Tải xuống" })).toBeDisabled();
   });
 

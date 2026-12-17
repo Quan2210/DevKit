@@ -68,7 +68,7 @@ export function Popover({
           aria-label={label}
           data-region-reset
           className={cn(
-            "absolute right-0 z-20 w-80 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-surface p-4 text-sm shadow-lg",
+            "absolute right-0 z-20 max-h-[calc(100dvh-5rem)] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-lg border border-border bg-surface p-4 text-sm shadow-lg",
             placement === "above" ? "bottom-full mb-2" : "top-full mt-2",
           )}
         >

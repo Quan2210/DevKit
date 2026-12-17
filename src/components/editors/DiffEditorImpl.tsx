@@ -14,7 +14,7 @@ import {
 } from "@codemirror/merge";
 import { basicSetup } from "codemirror";
 import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
-import { diffConfigFor, summarize } from "../../features/text-compare/core/diff";
+import { diffConfigFor, lineStats, summarize } from "../../features/text-compare/core/diff";
 import { tokenTheme } from "./CodeEditorImpl";
 import type { DiffEditorHandle, DiffEditorProps, DiffReport } from "./diffTypes";
 
@@ -43,6 +43,16 @@ const diffTheme = EditorView.theme({
     background: "color-mix(in srgb, var(--color-danger) 30%, transparent)",
     textDecoration: "line-through",
   },
+  // Unified view: the number a removed line has in the original text.
+  ".cm-deletedChunk .cm-deletedLine[data-old-line]::before": {
+    content: "attr(data-old-line)",
+    display: "inline-block",
+    minWidth: "3ch",
+    marginRight: "1.5ch",
+    textAlign: "right",
+    color: "var(--color-text-muted)",
+    userSelect: "none",
+  },
   ".cm-collapsedLines": {
     color: "var(--color-text-muted)",
     background: "var(--color-surface-muted)",
@@ -61,7 +71,9 @@ const sameReport = (a: DiffReport | null, b: DiffReport) =>
   a.total === b.total &&
   a.added === b.added &&
   a.removed === b.removed &&
-  a.changed === b.changed;
+  a.changed === b.changed &&
+  a.linesAdded === b.linesAdded &&
+  a.linesRemoved === b.linesRemoved;
 
 export default function DiffEditorImpl({
   original,
@@ -71,6 +83,8 @@ export default function DiffEditorImpl({
   options,
   collapseUnchanged,
   wrap,
+  accept = "off",
+  acceptLabels,
   labels,
   onSummary,
   handleRef,
@@ -83,6 +97,10 @@ export default function DiffEditorImpl({
   useEffect(() => {
     latest.current = { original, modified, onChange, onSummary };
   });
+  const keep = acceptLabels?.keep;
+  const revert = acceptLabels?.revert;
+  const ltrLabel = acceptLabels?.ltr;
+  const rtlLabel = acceptLabels?.rtl;
 
   useImperativeHandle(handleRef, () => ({
     next: () => step(merge.current, single.current, goToNextChunk),
@@ -112,6 +130,7 @@ export default function DiffEditorImpl({
       const { original: a, modified: b } = latest.current;
       const report: DiffReport = {
         ...summarize(chunks, a, b),
+        ...lineStats(chunks, a, b),
         precise: chunks.every((chunk) => chunk.precise),
       };
       if (sameReport(last, report)) return;
@@ -127,6 +146,12 @@ export default function DiffEditorImpl({
       wrap ? EditorView.lineWrapping : [],
       EditorView.contentAttributes.of({ "aria-label": label }),
       EditorView.updateListener.of((update) => {
+        if (
+          viewKind === "unified" &&
+          (update.docChanged || update.viewportChanged || update.geometryChanged)
+        ) {
+          numberDeletedLines(update.view);
+        }
         if (!update.docChanged) return;
         latest.current.onChange(side, update.state.doc.toString());
         queueMicrotask(emit);
@@ -142,6 +167,20 @@ export default function DiffEditorImpl({
         highlightChanges: true,
         collapseUnchanged: collapse,
         diffConfig,
+        ...(accept === "off"
+          ? {}
+          : {
+              revertControls: accept === "ltr" ? ("a-to-b" as const) : ("b-to-a" as const),
+              renderRevertControl: () => {
+                const label = (accept === "ltr" ? ltrLabel : rtlLabel) ?? "";
+                const button = document.createElement("button");
+                button.type = "button";
+                button.setAttribute("aria-label", label);
+                button.title = label;
+                button.textContent = accept === "ltr" ? "→" : "←";
+                return button;
+              },
+            }),
       });
     } else {
       single.current = new EditorView({
@@ -154,7 +193,17 @@ export default function DiffEditorImpl({
               original: latest.current.original,
               gutter: true,
               highlightChanges: true,
-              mergeControls: false,
+              mergeControls:
+                accept === "off"
+                  ? false
+                  : (type, action) => {
+                      const button = document.createElement("button");
+                      button.type = "button";
+                      button.name = type;
+                      button.textContent = (type === "accept" ? keep : revert) ?? "";
+                      button.onmousedown = action;
+                      return button;
+                    },
               collapseUnchanged: collapse,
               diffConfig,
             }),
@@ -163,6 +212,10 @@ export default function DiffEditorImpl({
       });
     }
     queueMicrotask(emit);
+    if (single.current) {
+      const view = single.current;
+      queueMicrotask(() => numberDeletedLines(view));
+    }
 
     return () => {
       disposed = true;
@@ -178,6 +231,11 @@ export default function DiffEditorImpl({
     precision,
     collapseUnchanged,
     wrap,
+    accept,
+    keep,
+    revert,
+    ltrLabel,
+    rtlLabel,
     labels.original,
     labels.modified,
   ]);
@@ -215,6 +273,31 @@ export default function DiffEditorImpl({
       }
     />
   );
+}
+
+/**
+ * "One column" view: a removed line has no number in the editor gutter, so each one gets its line number in the
+ * original text (`data-old-line`, shown by the theme). Deleted-chunk widgets are matched to their chunk by position.
+ */
+function numberDeletedLines(view: EditorView): void {
+  const chunks = getChunks(view.state)?.chunks;
+  if (!chunks || chunks.length === 0) return;
+  const original = getOriginalDoc(view.state);
+  for (const dom of view.dom.querySelectorAll<HTMLElement>(".cm-deletedChunk")) {
+    let pos: number;
+    try {
+      pos = view.posAtDOM(dom);
+    } catch {
+      continue;
+    }
+    const chunk = chunks.find((c) => c.fromB === pos) ?? chunks.find((c) => c.fromB >= pos);
+    if (!chunk || chunk.fromA === chunk.toA) continue;
+    const first = original.lineAt(chunk.fromA).number;
+    dom.querySelectorAll<HTMLElement>(":scope > .cm-deletedLine").forEach((line, i) => {
+      const value = String(first + i);
+      if (line.dataset.oldLine !== value) line.dataset.oldLine = value;
+    });
+  }
 }
 
 function step(

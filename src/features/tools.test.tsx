@@ -137,17 +137,21 @@ describe("JWT Decoder", () => {
 });
 
 describe("UUID Generator", () => {
-  it("starts with an invitation and generates the requested count", async () => {
+  it("arrives with one UUID ready and generates the requested count", async () => {
     const user = userEvent.setup();
     renderTool(<UuidGenerator />);
-    expect(screen.getAllByText("Nhấn “Tạo UUID” để bắt đầu.").length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: "Copy tất cả" })).toBeDisabled();
+    expect(
+      await within(await screen.findByRole("list", { name: "Danh sách UUID" })).findAllByRole(
+        "listitem",
+      ),
+    ).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Sao chép tất cả" })).toBeEnabled();
     await user.click(screen.getByRole("button", { name: "Tạo UUID" }));
     expect(
       within(screen.getByRole("list", { name: "Danh sách UUID" })).getAllByRole("listitem"),
     ).toHaveLength(5);
     expect(screen.getByText("5 UUID")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Copy tất cả" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Sao chép tất cả" })).toBeEnabled();
   });
 
   it("rejects a count outside 1 to 1000 with an inline error and keeps the list", async () => {
@@ -173,7 +177,7 @@ describe("UUID Generator", () => {
     const uuid = within(first).getByText(/^[0-9a-f-]{36}$/).textContent!;
     await user.click(within(first).getByRole("button", { name: new RegExp(uuid) }));
     expect(writeText).toHaveBeenLastCalledWith(uuid);
-    await user.click(screen.getByRole("button", { name: "Copy tất cả" }));
+    await user.click(screen.getByRole("button", { name: "Sao chép tất cả" }));
     expect(writeText.mock.calls.at(-1)![0].split("\n")).toHaveLength(5);
   });
 });

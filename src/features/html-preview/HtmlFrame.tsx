@@ -1,10 +1,10 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useT } from "../../i18n/useT";
-import { buildSrcDoc } from "./core/frame";
+import { DESKTOP_VIRTUAL_WIDTH, buildSrcDoc, desktopScale } from "./core/frame";
 
 export type Device = "mobile" | "tablet" | "desktop";
 
-/** Frame width per device; desktop fills the pane. */
+/** Frame width per device; desktop is laid out at a virtual width and scaled to fit the pane. */
 export const DEVICE_WIDTH: Record<Device, number | null> = {
   mobile: 375,
   tablet: 768,
@@ -27,8 +27,36 @@ export interface HtmlFrameProps {
 export function HtmlFrame({ html, device, allowExternal, busy = false, empty }: HtmlFrameProps) {
   const t = useT();
   const width = DEVICE_WIDTH[device];
+  const region = useRef<HTMLDivElement>(null);
+  const [pane, setPane] = useState({ width: 0, height: 0 });
+
+  useEffect(() => {
+    const node = region.current;
+    if (!node || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (!entry) return;
+      const { width: w, height: h } = entry.contentRect;
+      setPane((prev) => (prev.width === w && prev.height === h ? prev : { width: w, height: h }));
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  const scale = width === null ? desktopScale(pane.width) : 1;
+  const scaled = scale < 1 && pane.height > 0;
+  const frameStyle = scaled
+    ? {
+        width: DESKTOP_VIRTUAL_WIDTH,
+        height: pane.height / scale,
+        transform: `scale(${scale})`,
+        transformOrigin: "top left",
+        colorScheme: "light",
+      }
+    : { width: width ?? "100%", colorScheme: "light" };
+
   return (
     <div
+      ref={region}
       role="region"
       aria-label={t("html.previewLabel")}
       aria-busy={busy || undefined}
@@ -37,14 +65,28 @@ export function HtmlFrame({ html, device, allowExternal, busy = false, empty }: 
       {html.trim() === "" ? (
         <div className="self-start p-4">{empty}</div>
       ) : (
-        <iframe
-          title={t("html.frameTitle")}
-          sandbox=""
-          srcDoc={buildSrcDoc(html, allowExternal)}
-          data-device={device}
-          style={{ width: width ?? "100%", colorScheme: "light" }}
-          className="h-full max-w-full min-h-72 shrink-0 border-x border-border"
-        />
+        <div
+          className="shrink-0 overflow-hidden"
+          style={
+            scaled
+              ? { width: pane.width, height: pane.height }
+              : { height: "100%", maxWidth: "100%", width: width ?? "100%" }
+          }
+        >
+          <iframe
+            title={t("html.frameTitle")}
+            sandbox=""
+            srcDoc={buildSrcDoc(html, allowExternal)}
+            data-device={device}
+            data-scale={scaled ? scale.toFixed(3) : undefined}
+            style={frameStyle}
+            className={
+              scaled
+                ? "block max-w-none shrink-0 border-0"
+                : "block h-full min-h-72 w-full max-w-full shrink-0 border-x border-border"
+            }
+          />
+        </div>
       )}
     </div>
   );

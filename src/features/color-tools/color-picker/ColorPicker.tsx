@@ -18,7 +18,10 @@ import {
   opaque,
   parseColor,
   toHex,
+  toCmykString,
   toHslString,
+  toHwbString,
+  toOklchString,
   toRgbString,
   type Color,
 } from "../shared/color-core";
@@ -39,10 +42,14 @@ function randomColor(): Color {
 interface ValueRowProps {
   label: string;
   value: string;
-  onValid: (color: Color) => void;
+  /** Omitted for output-only formats (OKLCH, HWB, CMYK): the field is read-only and only copies. */
+  onValid?: (color: Color) => void;
 }
 
-/** One format as an editable field: valid text applies at once, invalid text shows an error. */
+/**
+ * One format as an editable field: valid text applies at once, invalid text shows an error, and on blur the
+ * field shows the normalized value (typing `rgb(255 99 71 / 50%)` into HEX leaves `#FF634780`).
+ */
 function ValueRow({ label, value, onValid }: ValueRowProps) {
   const t = useT();
   const [draft, setDraft] = useState<string | null>(null);
@@ -54,6 +61,7 @@ function ValueRow({ label, value, onValid }: ValueRowProps) {
         <Input
           label={label}
           value={draft ?? value}
+          readOnly={!onValid}
           error={error}
           spellCheck={false}
           autoComplete="off"
@@ -61,7 +69,7 @@ function ValueRow({ label, value, onValid }: ValueRowProps) {
           onChange={(event) => {
             setDraft(event.target.value);
             const result = parseColor(event.target.value);
-            if (result.ok) onValid(result.value);
+            if (result.ok) onValid?.(result.value);
           }}
           onBlur={() => setDraft(null)}
         />
@@ -132,6 +140,9 @@ export function ColorPicker() {
             <ValueRow label={t("color.hex")} value={toHex(color)} onValid={setColor} />
             <ValueRow label={t("color.rgb")} value={toRgbString(color)} onValid={setColor} />
             <ValueRow label={t("color.hsl")} value={toHslString(color)} onValid={setColor} />
+            <ValueRow label={t("color.hwb")} value={toHwbString(color)} />
+            <ValueRow label={t("color.oklch")} value={toOklchString(color)} />
+            <ValueRow label={t("color.cmyk")} value={toCmykString(color)} />
           </div>
         </Panel>
 

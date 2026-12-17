@@ -65,7 +65,7 @@ describe("QA privacy (AC: no request to external domains by default; SD-7)", () 
         "<link rel=stylesheet href=https://t.example/x.css>\n\n[l](https://t.example/l)",
     );
     await within(preview()).findByText("Ảnh bị chặn: a");
-    await pickMenu(user, "Copy", "Copy HTML");
+    await pickMenu(user, "Sao chép", "Sao chép HTML");
     await pickMenu(user, "Tải xuống", "Tải .html");
     await wait(50);
     expect(fetch).not.toHaveBeenCalled();
@@ -91,7 +91,7 @@ describe("QA privacy (AC: no request to external domains by default; SD-7)", () 
     );
     await within(preview()).findByText("Ảnh bị chặn: pixel");
 
-    await pickMenu(user, "Copy", "Copy HTML");
+    await pickMenu(user, "Sao chép", "Sao chép HTML");
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(writeText.mock.calls[0]![0]).not.toContain("t.example");
     await pickMenu(user, "Tải xuống", "Tải .html");
@@ -101,7 +101,7 @@ describe("QA privacy (AC: no request to external domains by default; SD-7)", () 
     await user.click(screen.getByRole("checkbox", { name: "Tải ảnh ngoài" }));
     await user.click(screen.getByRole("button", { name: "Bật tải ảnh ngoài" }));
     await waitFor(() => expect(preview().querySelector("img")).not.toBeNull());
-    await pickMenu(user, "Copy", "Copy HTML");
+    await pickMenu(user, "Sao chép", "Sao chép HTML");
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
     const copied = new DOMParser().parseFromString(writeText.mock.calls[1]![0], "text/html");
     expect(copied.querySelector("img")?.getAttribute("src")).toBe("https://t.example/p.png");
@@ -512,7 +512,7 @@ describe("QA accessibility (PRD 4.3)", () => {
   it("the preview region is focusable and named; code Copy buttons have text names", async () => {
     renderTool();
     type("```js\nconst a = 1\n```");
-    await within(preview()).findByRole("button", { name: "Copy mã" });
+    await within(preview()).findByRole("button", { name: "Sao chép mã" });
     expect(preview()).toHaveAttribute("tabindex", "0");
   });
 
@@ -527,7 +527,7 @@ describe("QA accessibility (PRD 4.3)", () => {
     const user = userEvent.setup();
     renderTool();
     type("# a");
-    const trigger = screen.getByRole("button", { name: "Copy" });
+    const trigger = screen.getByRole("button", { name: "Sao chép" });
     trigger.focus();
     await user.keyboard("{Enter}");
     const items = screen.getAllByRole("menuitem");
@@ -568,10 +568,10 @@ describe("QA accessibility (PRD 4.3)", () => {
     const user = userEvent.setup();
     renderTool();
     type("# a");
-    await pickMenu(user, "Copy", "Copy Markdown");
+    await pickMenu(user, "Sao chép", "Sao chép Markdown");
     await waitFor(() => {
       const statuses = screen.getAllByRole("status");
-      expect(statuses.some((s) => s.textContent?.includes("Đã copy"))).toBe(true);
+      expect(statuses.some((s) => s.textContent?.includes("Đã sao chép"))).toBe(true);
     });
   });
 
@@ -581,7 +581,7 @@ describe("QA accessibility (PRD 4.3)", () => {
     document.execCommand = vi.fn(() => false);
     renderTool();
     type("# a");
-    await pickMenu(user, "Copy", "Copy Markdown");
+    await pickMenu(user, "Sao chép", "Sao chép Markdown");
     await waitFor(() => {
       const statuses = screen.getAllByRole("status");
       expect(statuses.some((s) => /không|lỗi|thất bại/i.test(s.textContent ?? ""))).toBe(true);

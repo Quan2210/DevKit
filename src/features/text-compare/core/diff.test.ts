@@ -1,7 +1,15 @@
 import { Chunk } from "@codemirror/merge";
 import { Text } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_OPTIONS, diffConfigFor, normalizeEol, summarize, type DiffOptions } from "./diff";
+import {
+  DEFAULT_OPTIONS,
+  countLines,
+  diffConfigFor,
+  lineStats,
+  normalizeEol,
+  summarize,
+  type DiffOptions,
+} from "./diff";
 
 const doc = (text: string) => Text.of(text.split("\n"));
 const compare = (a: string, b: string, options: Partial<DiffOptions> = {}) =>
@@ -106,5 +114,32 @@ describe("performance", () => {
     const result = compare(left.join("\n"), right.join("\n"), { ignoreCase: true });
     expect(result.total).toBe(40);
     expect(performance.now() - started).toBeLessThan(3000);
+  });
+});
+
+describe("lineStats (+N -M per line)", () => {
+  const stats = (a: string, b: string) =>
+    lineStats(Chunk.build(doc(a), doc(b), diffConfigFor(DEFAULT_OPTIONS)), a, b);
+
+  it("is zero for identical texts", () => {
+    expect(stats("a\nb", "a\nb")).toEqual({ linesAdded: 0, linesRemoved: 0 });
+  });
+  it("counts an inserted line as +1", () => {
+    expect(stats("a\nc\n", "a\nb\nc\n")).toEqual({ linesAdded: 1, linesRemoved: 0 });
+  });
+  it("counts a deleted line as -1", () => {
+    expect(stats("a\nb\nc\n", "a\nc\n")).toEqual({ linesAdded: 0, linesRemoved: 1 });
+  });
+  it("counts a line edited in place as -1 and +1, and several blocks add up", () => {
+    expect(stats("a\nb\nc\nd\ne\n", "a\nB\nc\nd\ne\nf\n")).toEqual({
+      linesAdded: 2,
+      linesRemoved: 1,
+    });
+  });
+  it("countLines ignores a trailing line break", () => {
+    expect(countLines("")).toBe(0);
+    expect(countLines("a")).toBe(1);
+    expect(countLines("a\n")).toBe(1);
+    expect(countLines("a\nb\n")).toBe(2);
   });
 });

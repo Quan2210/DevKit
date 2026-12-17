@@ -4,7 +4,13 @@ import { ClientOnly } from "../common/ClientOnly";
 import { Skeleton } from "../common/Skeleton";
 import type { DiffEditorHandle, DiffEditorProps } from "./diffTypes";
 
-export type { DiffEditorHandle, DiffEditorProps, DiffReport, DiffView } from "./diffTypes";
+export type {
+  AcceptMode,
+  DiffEditorHandle,
+  DiffEditorProps,
+  DiffReport,
+  DiffView,
+} from "./diffTypes";
 
 // Like CodeEditor, the merge view is its own chunk, loaded only on the Text Compare route (SD-11).
 const DiffEditorImpl = lazy(() => import("./DiffEditorImpl"));

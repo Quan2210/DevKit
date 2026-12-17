@@ -4,6 +4,8 @@ import GithubSlugger from "github-slugger";
 import { toString } from "hast-util-to-string";
 import { visit } from "unist-util-visit";
 import { DEFAULT_LOCALE, translate } from "../../../i18n";
+import { replaceEmoji } from "./emoji";
+import { splitMath } from "./math";
 
 export interface HeadingEntry {
   depth: number;
@@ -137,4 +139,47 @@ export function rehypeHeadings(state: { headings: HeadingEntry[] }) {
       state.headings.push({ depth: Number(match[1]), id, text });
     });
   };
+}
+
+/**
+ * Emoji shortcodes (`:smile:`) and simple `$math$` / `$$math$$` in running text. Code spans and code blocks
+ * are separate node types, so they are never touched. Output is plain text inside a generated `<span>`.
+ */
+export function remarkEmojiMath() {
+  return (tree: MdastRoot) => {
+    visit(tree, "text", (node, index, parent) => {
+      if (!parent || index === undefined) return;
+      const segments = splitMath(replaceEmojiOutsideMath(node.value));
+      if (segments.length === 1 && segments[0]!.kind === "text") {
+        node.value = segments[0]!.value;
+        return;
+      }
+      const replacement = segments.map((segment) =>
+        segment.kind === "text"
+          ? ({ type: "text", value: segment.value } as const)
+          : ({
+              type: "mathSpan",
+              data: {
+                hName: "span",
+                hProperties: {
+                  className: [segment.kind === "block" ? "md-math-block" : "md-math"],
+                },
+                hChildren: [{ type: "text", value: segment.value }],
+              },
+            } as never),
+      );
+      parent.children.splice(index, 1, ...replacement);
+      return index + replacement.length;
+    });
+  };
+}
+
+/** Emoji replacement must not rewrite text inside `$...$`, so it runs on the non-math parts only. */
+function replaceEmojiOutsideMath(text: string): string {
+  if (!text.includes(":")) return text;
+  if (!text.includes("$")) return replaceEmoji(text);
+  return text
+    .split(/(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g)
+    .map((part, i) => (i % 2 === 1 ? part : replaceEmoji(part)))
+    .join("");
 }

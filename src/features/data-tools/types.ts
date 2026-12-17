@@ -5,6 +5,11 @@ import type { TreeNode } from "./model";
 export type Side = "left" | "right";
 export type View = "text" | "minify" | "tree" | "table";
 export type Indent = 2 | 4;
+
+/** What DualPaneTool hands to `extraNotice` so a notice can change a pane's text. */
+export interface ExtraNoticeTools {
+  setText: (side: Side, text: string) => void;
+}
 export type Sort = "off" | "asc" | "desc";
 
 /** A location in a document: keys and array indexes from the root. */
@@ -54,6 +59,21 @@ export interface QuerySupport {
   ) => Result<{ text: string; count: number; total: number; base: NodePath }, ToolError>;
   /** Spelled out for the box under the query fields. */
   formatPath: (path: NodePath) => string;
+  /**
+   * Same as `run` but off the main thread with a timeout, for queries that may hold a regex. Resolves to
+   * null when a newer run replaced it. Used instead of `run` when `needsAsync(query)` is true.
+   */
+  runAsync?: (
+    text: string,
+    query: QuerySpec,
+    indent: Indent,
+    /** Aborting stops the run (the worker is terminated) and resolves to null. */
+    signal?: AbortSignal,
+  ) => Promise<Result<
+    { text: string; count: number; total: number; base: NodePath },
+    ToolError
+  > | null>;
+  needsAsync?: (query: QuerySpec) => boolean;
 }
 
 export interface EditSupport {

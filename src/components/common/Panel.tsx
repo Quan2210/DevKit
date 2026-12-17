@@ -87,7 +87,8 @@ export function Panel({
           role="toolbar"
           aria-label={title}
           data-region="panel-header"
-          className="flex flex-wrap items-center gap-1 border-b border-border bg-region-panel-header px-2 py-1"
+          // @container: the toolbar buttons show their words only when this pane is wide, whatever the screen is.
+          className="@container/toolbar flex flex-wrap items-center gap-1 border-b border-border bg-region-panel-header px-2 py-1"
         >
           {toolbar}
         </div>

@@ -3,6 +3,7 @@
 @import "@fontsource-variable/jetbrains-mono";
 @import "./tokens.css";
 @import "./markdown.css";
+@import "./mascot.css";
 
 @layer base {
   html {
@@ -19,6 +20,17 @@
   :focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
+  }
+  /* Ligatures would draw `<=` as ≤ and `=>` as ⇒: wrong in a regex field or any code. */
+  .font-mono,
+  .cm-editor,
+  input,
+  textarea,
+  code,
+  pre,
+  kbd,
+  samp {
+    font-variant-ligatures: none;
   }
   code,
   pre,

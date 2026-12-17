@@ -14,6 +14,7 @@ import {
   RADIAL_POSITIONS,
   clamp,
   gradientToCss,
+  parseGradientCss,
   sortedStops,
   opaque,
   parseColor,
@@ -29,7 +30,7 @@ import { PRESETS } from "./presets";
 const MIN_STOPS = 2;
 const MAX_STOPS = 10;
 
-type Kind = "linear" | "radial";
+type Kind = "linear" | "radial" | "conic";
 
 let counter = 0;
 const nextId = () => `stop-${(counter += 1)}`;
@@ -44,10 +45,15 @@ export function CssGradient() {
   const t = useT();
   const tool = getTool("css-gradient");
   const select = useId();
+  const importId = useId();
   const [kind, setKind] = useState<Kind>("linear");
   const [angle, setAngle] = useState(135);
   const [shape, setShape] = useState<"circle" | "ellipse">("circle");
   const [position, setPosition] = useState<RadialPosition>("center");
+  // Values the user typed outside the allowed range are clamped; the note says so instead of staying silent.
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [importText, setImportText] = useState("");
+  const [importResult, setImportResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [stops, setStops] = useState<GradientStop[]>(() => [
     stop(hex("#4F46E5"), 0),
     stop(hex("#EC4899"), 100),
@@ -57,10 +63,42 @@ export function CssGradient() {
     () =>
       kind === "linear"
         ? { type: "linear", angle, stops }
-        : { type: "radial", shape, position, stops },
+        : kind === "conic"
+          ? { type: "conic", angle, position, stops }
+          : { type: "radial", shape, position, stops },
     [kind, angle, shape, position, stops],
   );
   const css = useMemo(() => gradientToCss(gradient), [gradient]);
+
+  const setNote = (key: string, message: string | null) =>
+    setNotes((current) => {
+      if (message === null && !(key in current)) return current;
+      const next = { ...current };
+      if (message === null) delete next[key];
+      else next[key] = message;
+      return next;
+    });
+  const commitAngle = (next: number) => {
+    const used = clamp(next, 0, 360);
+    setAngle(used);
+    setNote("angle", used !== next ? t("gradient.clampAngle", { value: next, used }) : null);
+  };
+
+  const applyImport = () => {
+    const result = parseGradientCss(importText, nextId);
+    if (!result.ok) return setImportResult({ ok: false, message: result.error.message });
+    const { gradient: parsed, adjusted } = result.value;
+    setKind(parsed.type);
+    setStops(parsed.stops);
+    if (parsed.type !== "radial") setAngle(parsed.angle);
+    if (parsed.type === "radial") setShape(parsed.shape);
+    if (parsed.type !== "linear") setPosition(parsed.position);
+    setNotes({});
+    setImportResult({
+      ok: true,
+      message: adjusted ? t("gradient.importAdjusted") : t("gradient.imported"),
+    });
+  };
 
   const update = (id: string, patch: Partial<GradientStop>) =>
     setStops((list) => list.map((item) => (item.id === id ? { ...item, ...patch } : item)));
@@ -114,38 +152,50 @@ export function CssGradient() {
                 options={[
                   { value: "linear", label: t("gradient.linear") },
                   { value: "radial", label: t("gradient.radial") },
+                  { value: "conic", label: t("gradient.conic") },
                 ]}
               />
-              {kind === "linear" ? (
+              {kind !== "radial" ? (
                 <div className="space-y-2">
                   <NumberField
-                    label={t("gradient.angle")}
+                    label={kind === "conic" ? t("gradient.conicFrom") : t("gradient.angle")}
                     min={0}
                     max={360}
                     value={angle}
-                    onCommit={(next) => setAngle(clamp(next, 0, 360))}
+                    onCommit={commitAngle}
                   />
+                  {notes.angle ? (
+                    <p role="status" className="text-sm text-warning-fg">
+                      {notes.angle}
+                    </p>
+                  ) : null}
                   <input
                     type="range"
                     min={0}
                     max={360}
                     value={angle}
                     aria-label={t("gradient.angleSlider")}
-                    onChange={(event) => setAngle(Number(event.target.value))}
+                    onChange={(event) => {
+                      setAngle(Number(event.target.value));
+                      setNote("angle", null);
+                    }}
                     className="h-11 w-full accent-primary sm:h-5"
                   />
                 </div>
-              ) : (
+              ) : null}
+              {kind !== "linear" ? (
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Segmented<"circle" | "ellipse">
-                    label={t("gradient.shape")}
-                    value={shape}
-                    onChange={setShape}
-                    options={[
-                      { value: "circle", label: t("gradient.circle") },
-                      { value: "ellipse", label: t("gradient.ellipse") },
-                    ]}
-                  />
+                  {kind === "radial" ? (
+                    <Segmented<"circle" | "ellipse">
+                      label={t("gradient.shape")}
+                      value={shape}
+                      onChange={setShape}
+                      options={[
+                        { value: "circle", label: t("gradient.circle") },
+                        { value: "ellipse", label: t("gradient.ellipse") },
+                      ]}
+                    />
+                  ) : null}
                   <div className="flex flex-col gap-1.5">
                     <label htmlFor={select} className="text-sm font-medium">
                       {t("gradient.position")}
@@ -164,7 +214,7 @@ export function CssGradient() {
                     </select>
                   </div>
                 </div>
-              )}
+              ) : null}
               <div className="space-y-2">
                 <p className="text-sm font-medium">{t("gradient.presets")}</p>
                 <div className="flex flex-wrap gap-2">
@@ -218,7 +268,16 @@ export function CssGradient() {
                         min={0}
                         max={100}
                         value={item.position}
-                        onCommit={(next) => update(item.id, { position: clamp(next, 0, 100) })}
+                        onCommit={(next) => {
+                          const used = clamp(next, 0, 100);
+                          update(item.id, { position: used });
+                          setNote(
+                            item.id,
+                            used !== next
+                              ? t("gradient.clampStop", { n, value: next, used })
+                              : null,
+                          );
+                        }}
                         onBlur={resort}
                       />
                     </div>
@@ -244,6 +303,11 @@ export function CssGradient() {
                         }
                       />
                     </div>
+                    {notes[item.id] ? (
+                      <p role="status" className="basis-full text-sm text-warning-fg">
+                        {notes[item.id]}
+                      </p>
+                    ) : null}
                   </li>
                 );
               })}
@@ -255,6 +319,39 @@ export function CssGradient() {
             ) : null}
           </Panel>
         </div>
+
+        <Panel title={t("gradient.import")}>
+          <div className="space-y-3 p-4">
+            <label className="text-sm font-medium" htmlFor={importId}>
+              {t("gradient.importLabel")}
+            </label>
+            <textarea
+              id={importId}
+              value={importText}
+              rows={3}
+              spellCheck={false}
+              placeholder={t("gradient.importPlaceholder")}
+              onChange={(event) => {
+                setImportText(event.target.value);
+                setImportResult(null);
+              }}
+              className="w-full rounded-md border border-border-strong bg-surface px-3 py-2 font-mono text-sm"
+            />
+            <div className="flex flex-wrap items-center gap-3">
+              <Button onClick={applyImport} disabled={importText.trim() === ""}>
+                {t("gradient.importApply")}
+              </Button>
+              {importResult ? (
+                <p
+                  role="status"
+                  className={importResult.ok ? "text-sm text-success-fg" : "text-sm text-danger"}
+                >
+                  {importResult.message}
+                </p>
+              ) : null}
+            </div>
+          </div>
+        </Panel>
 
         <Panel
           title={t("gradient.css")}

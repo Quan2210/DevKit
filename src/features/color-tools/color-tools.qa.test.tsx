@@ -167,10 +167,17 @@ describe("QA Color Picker values", () => {
     });
     renderTool(<ColorPicker />);
     typeInto("HEX", "#FF000080");
-    const copies = screen.getAllByRole("button", { name: /Copy/ });
+    const copies = screen.getAllByRole("button", { name: /Sao chép/ });
     for (const b of copies) await user.click(b);
     const sent = write.mock.calls.map((c) => c[0]);
-    expect(sent).toEqual(["#FF000080", "rgba(255, 0, 0, 0.5)", "hsla(0, 100%, 50%, 0.5)"]);
+    expect(sent).toEqual([
+      "#FF000080",
+      "rgba(255, 0, 0, 0.5)",
+      "hsla(0, 100%, 50%, 0.5)",
+      "hwb(0 0% 0% / 0.5)",
+      "oklch(62.8% 0.2577 29.2 / 0.5)",
+      "cmyk(0%, 100%, 100%, 0%)",
+    ]);
   });
   it("Random color gives opaque valid colors repeatedly", async () => {
     const user = userEvent.setup();
@@ -251,7 +258,7 @@ describe("QA Color Palette (AC 3.7)", () => {
     });
     renderTool(<ColorPalette />);
     const shown = hexes();
-    await user.click(screen.getByRole("button", { name: "Copy tất cả" }));
+    await user.click(screen.getByRole("button", { name: "Sao chép tất cả" }));
     expect(write).toHaveBeenLastCalledWith(shown.join("\n"));
     const firstItem = items()[1]!;
     await user.click(within(firstItem).getByRole("button"));
@@ -487,7 +494,12 @@ describe("QA CSS Gradient (AC 3.9)", () => {
 
   it("control names exist and reorder/remove buttons are real focusable buttons", () => {
     renderTool(<CssGradient />);
-    for (const name of ["Chuyển điểm 1 xuống", "Chuyển điểm 2 lên", "Thêm điểm màu", "Copy CSS"]) {
+    for (const name of [
+      "Chuyển điểm 1 xuống",
+      "Chuyển điểm 2 lên",
+      "Thêm điểm màu",
+      "Sao chép CSS",
+    ]) {
       const b = screen.getByRole("button", { name });
       expect(b.tagName).toBe("BUTTON");
       expect((b as HTMLButtonElement).tabIndex).toBeGreaterThanOrEqual(0);
@@ -552,7 +564,7 @@ describe("Review fixes: gradient list order, harmony, notes, names", () => {
 
   it("copy buttons for swatches say which color they copy", () => {
     renderTool(<ColorPalette />);
-    expect(screen.getByRole("button", { name: "Copy #4F46E5" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Copy CSS Variables" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sao chép #4F46E5" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sao chép CSS Variables" })).toBeInTheDocument();
   });
 });

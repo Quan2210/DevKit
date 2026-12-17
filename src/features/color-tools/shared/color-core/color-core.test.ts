@@ -59,7 +59,7 @@ describe("parseColor", () => {
     "#12",
     "#12345",
     "#GGGGGG",
-    "red",
+    "notacolor",
     "rgb(256, 0, 0)",
     "rgb(-1, 0, 0)",
     "rgb(1, 2)",
@@ -277,8 +277,13 @@ describe("harmony", () => {
   it("analogous: steps of 30 degrees spread both ways", () => {
     for (const count of [2, 5, 10]) {
       const colors = generateHarmony(base, "analogous", count);
-      const offsets = [0, 30, -30, 60, -60, 90, -90, 120, -120, 150];
+      // Listed in hue order: lowest offset first, the base somewhere in the middle.
+      const offsets = [0, 30, -30, 60, -60, 90, -90, 120, -120, 150]
+        .slice(0, count)
+        .sort((a, b) => a - b);
       colors.forEach((entry, i) => near(hueOf(entry.color), h + offsets[i]!));
+      expect(colors.filter((entry) => entry.isBase)).toHaveLength(1);
+      expect(colors[offsets.indexOf(0)]!.isBase).toBe(true);
     }
   });
 

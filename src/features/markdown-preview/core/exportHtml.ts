@@ -12,6 +12,8 @@ blockquote{margin:1em 0;padding-left:1em;border-left:3px solid #94a3b8;color:#47
 table{border-collapse:collapse}
 th,td{border:1px solid #cbd5e1;padding:.4em .7em}
 .md-blocked-image{border:1px dashed #94a3b8;padding:.1em .4em;color:#475569}
+.md-math{font-family:Cambria,'Times New Roman',serif;font-style:italic}
+.md-math-block{display:block;text-align:center;margin:1em 0;font-family:Cambria,'Times New Roman',serif;font-style:italic;font-size:1.1em;white-space:pre-wrap}
 a{color:#4338ca}`;
 
 /** Wrap already-sanitized body HTML in a standalone document. `title` is escaped; the body is trusted output of the pipeline. */

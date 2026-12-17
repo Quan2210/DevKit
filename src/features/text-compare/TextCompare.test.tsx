@@ -27,7 +27,15 @@ vi.mock("../../components/editors/CodeEditor", () => ({
 }));
 
 let lastProps: DiffEditorProps | null = null;
-let nextReport: DiffReport = { total: 2, added: 1, removed: 0, changed: 1, precise: true };
+let nextReport: DiffReport = {
+  total: 2,
+  added: 1,
+  removed: 0,
+  changed: 1,
+  precise: true,
+  linesAdded: 3,
+  linesRemoved: 1,
+};
 const prev = vi.fn();
 const next = vi.fn();
 
@@ -65,7 +73,15 @@ const compare = (user: ReturnType<typeof userEvent.setup>) =>
 
 beforeEach(() => {
   lastProps = null;
-  nextReport = { total: 2, added: 1, removed: 0, changed: 1, precise: true };
+  nextReport = {
+    total: 2,
+    added: 1,
+    removed: 0,
+    changed: 1,
+    precise: true,
+    linesAdded: 3,
+    linesRemoved: 1,
+  };
   prev.mockClear();
   next.mockClear();
 });
@@ -180,17 +196,47 @@ describe("Text Compare result step", () => {
     expect(box("Văn bản đã sửa").value).toBe("one\nthree");
   });
 
-  it("shows the number of differences with a breakdown", async () => {
+  it("shows the block count and per-line +N -M statistics", async () => {
     const user = userEvent.setup();
     await open(user);
     const status = await screen.findByRole("status", { name: "Tóm tắt khác biệt" });
     expect(within(status).getByText("2 khác biệt")).toBeInTheDocument();
-    expect(within(status).getByText("thêm 1 · xóa 0 · đổi 1")).toBeInTheDocument();
+    // The visible "+3 −1 dòng" is aria-hidden; the spoken form is screen-reader-only text.
+    expect(within(status).getByText("thêm 3 dòng, xóa 1 dòng")).toBeInTheDocument();
+    expect(status).toHaveTextContent("+3 −1 dòng");
+  });
+
+  it("F7 and Shift+F7 jump to the next and previous difference and the shortcut is shown", async () => {
+    const user = userEvent.setup();
+    await open(user);
+    expect(await screen.findByText("F7 / Shift+F7")).toBeInTheDocument();
+    await user.keyboard("{F7}");
+    expect(next).toHaveBeenCalledTimes(1);
+    await user.keyboard("{Shift>}{F7}{/Shift}");
+    expect(prev).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers copying a block from left to right or right to left", async () => {
+    const user = userEvent.setup();
+    await open(user);
+    expect(lastProps!.accept).toBe("off");
+    await user.click(screen.getByRole("radio", { name: "Trái → phải" }));
+    expect(lastProps!.accept).toBe("ltr");
+    await user.click(screen.getByRole("radio", { name: "Phải → trái" }));
+    expect(lastProps!.accept).toBe("rtl");
   });
 
   it("says so when the texts are identical, and has nothing to jump to", async () => {
     const user = userEvent.setup();
-    nextReport = { total: 0, added: 0, removed: 0, changed: 0, precise: true };
+    nextReport = {
+      total: 0,
+      added: 0,
+      removed: 0,
+      changed: 0,
+      precise: true,
+      linesAdded: 0,
+      linesRemoved: 0,
+    };
     await open(user);
     expect(await screen.findByText("Hai văn bản giống nhau")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Khác biệt sau" })).toBeDisabled();
@@ -198,7 +244,15 @@ describe("Text Compare result step", () => {
 
   it("says so when both texts are empty", async () => {
     const user = userEvent.setup();
-    nextReport = { total: 0, added: 0, removed: 0, changed: 0, precise: true };
+    nextReport = {
+      total: 0,
+      added: 0,
+      removed: 0,
+      changed: 0,
+      precise: true,
+      linesAdded: 0,
+      linesRemoved: 0,
+    };
     setup();
     await compare(user);
     expect(await screen.findByText("Hai văn bản trống")).toBeInTheDocument();
@@ -241,7 +295,15 @@ describe("Text Compare result step", () => {
 
   it("warns when the comparison is only approximate", async () => {
     const user = userEvent.setup();
-    nextReport = { total: 1, added: 0, removed: 0, changed: 1, precise: false };
+    nextReport = {
+      total: 1,
+      added: 0,
+      removed: 0,
+      changed: 1,
+      precise: false,
+      linesAdded: 1,
+      linesRemoved: 1,
+    };
     await open(user);
     expect(await screen.findByText(/chỉ gần đúng/)).toBeInTheDocument();
   });

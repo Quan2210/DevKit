@@ -17,10 +17,10 @@ afterEach(() => resetAppearance());
 
 type User = ReturnType<typeof userEvent.setup>;
 
-// jsdom has no matchMedia, so the narrow variant (a dialog) is the one rendered.
+// Settings open in a dialog; the colours are its first tab.
 const open = async (user: User) => {
   render(<AppearanceMenu />);
-  await user.click(screen.getByRole("button", { name: "Tùy chỉnh màu giao diện" }));
+  await user.click(screen.getByRole("button", { name: "Cài đặt giao diện" }));
   return screen.getByRole("dialog", { hidden: true });
 };
 const radio = (dialog: HTMLElement, name: string) =>
@@ -91,7 +91,21 @@ describe("AppearanceMenu", () => {
     const user = userEvent.setup();
     const dialog = await open(user);
     await user.click(radio(dialog, "Cam"));
-    const trigger = screen.getByRole("button", { name: "Tùy chỉnh màu giao diện" });
+    const trigger = screen.getByRole("button", { name: "Cài đặt giao diện" });
     expect(trigger.querySelector("span[style]")).toHaveStyle({ backgroundColor: "#ea580c" });
+  });
+
+  it("groups the settings in tabs: colours, bot and stored data", async () => {
+    const user = userEvent.setup();
+    const dialog = await open(user);
+    const tab = (name: string) => within(dialog).getByRole("tab", { name, hidden: true });
+    expect(tab("Màu giao diện")).toHaveAttribute("aria-selected", "true");
+    await user.click(tab("Bot Kun"));
+    expect(tab("Bot Kun")).toHaveAttribute("aria-selected", "true");
+    expect(checkbox(dialog, "Bật bot Kun")).toBeChecked();
+    expect(checkbox(dialog, "Bật T1 Con")).toBeChecked();
+    expect(checkbox(dialog, "Bật Gà Mẹ")).not.toBeChecked();
+    await user.click(tab("Dữ liệu và riêng tư"));
+    expect(checkbox(dialog, "Nhớ nội dung đang làm dở")).toBeInTheDocument();
   });
 });

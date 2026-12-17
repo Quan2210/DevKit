@@ -41,3 +41,31 @@ export function buildSrcDoc(html: string, allowExternal: boolean): string {
 export function hasScript(html: string): boolean {
   return /<script[\s>/]/i.test(html);
 }
+
+const EXTERNAL_URL = String.raw`(?:https?:)?\/\/`;
+const EXTERNAL_ATTR = new RegExp(
+  String.raw`<(?:img|source|video|audio|image|input)\b[^>]*?\b(?:src|srcset|poster|href|xlink:href)\s*=\s*["']?\s*${EXTERNAL_URL}`,
+  "gi",
+);
+const EXTERNAL_STYLESHEET = new RegExp(
+  String.raw`<link\b[^>]*?\bhref\s*=\s*["']?\s*${EXTERNAL_URL}`,
+  "gi",
+);
+const EXTERNAL_CSS_URL = new RegExp(String.raw`url\(\s*["']?\s*${EXTERNAL_URL}`, "gi");
+
+/** How many external (http/https or protocol-relative) resources the HTML refers to; they stay blocked until the user opts in. */
+export function countExternalResources(html: string): number {
+  return [EXTERNAL_ATTR, EXTERNAL_STYLESHEET, EXTERNAL_CSS_URL].reduce(
+    (total, re) => total + (html.match(re)?.length ?? 0),
+    0,
+  );
+}
+
+/** Width the page is laid out at when "Máy tính" is chosen, so desktop media queries apply in a narrow pane. */
+export const DESKTOP_VIRTUAL_WIDTH = 1280;
+
+/** Scale that fits the virtual desktop width into the pane; 1 when the pane is already wide enough. */
+export function desktopScale(paneWidth: number): number {
+  if (!(paneWidth > 0)) return 1;
+  return Math.min(1, paneWidth / DESKTOP_VIRTUAL_WIDTH);
+}

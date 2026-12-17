@@ -4,6 +4,9 @@ const t = (key: MessageKey, params?: MessageParams): string =>
   translate(DEFAULT_LOCALE, key, params);
 
 /** A query the user typed that cannot be parsed or run. `message` is ready to show. */
+/** A group that contains a repeat and is itself repeated: `(a+)+`, `(.*)*`, `(\w+\s?)*`. */
+const NESTED_QUANTIFIER = /\((?:[^()\\]|\\.)*[+*](?:[^()\\]|\\.)*\)(?:[+*]|\{\d+,\d*\})/;
+
 export class QueryError extends Error {}
 
 const MAX_REGEX_LENGTH = 200;
@@ -287,6 +290,9 @@ function matchCondition(candidates: readonly unknown[], exists: boolean, cond: u
           if (operand.length > MAX_REGEX_LENGTH) {
             throw new QueryError(t("query.errRegexLong", { max: MAX_REGEX_LENGTH }));
           }
+          // The query runs on the page's only thread, so a pattern that can backtrack exponentially
+          // (a quantified group that itself repeats, like (a+)+) would freeze the tab. Refuse it.
+          if (NESTED_QUANTIFIER.test(operand)) throw new QueryError(t("query.errRegexRisky"));
           try {
             re = new RegExp(operand, options);
           } catch (error) {

@@ -37,7 +37,8 @@ describe("parsererror shapes of real browsers", () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.error.position).toEqual({ line: 3, column: 7 });
-    expect(result.error.detail).toMatch(/^error on line 3 at column 7/);
+    // The cause is in Vietnamese; the position is carried separately.
+    expect(result.error.detail).toBe("Thẻ đóng không khớp với thẻ mở.");
     expect(result.error.detail).not.toContain("This page contains");
   });
 

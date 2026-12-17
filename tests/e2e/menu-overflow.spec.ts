@@ -5,8 +5,8 @@ import { expect, test } from "@playwright/test";
  * scrollbars (HTML Preview "Tải xuống"). Checked for every tool that has a menu in a panel header.
  */
 const MENUS = [
-  { url: "tools/html-preview/", buttons: ["Copy", "Tải xuống"] },
-  { url: "tools/markdown-preview/", buttons: ["Copy", "Tải xuống"] },
+  { url: "tools/html-preview/", buttons: ["Sao chép", "Tải xuống"] },
+  { url: "tools/markdown-preview/", buttons: ["Sao chép", "Tải xuống"] },
 ];
 
 for (const { url, buttons } of MENUS) {

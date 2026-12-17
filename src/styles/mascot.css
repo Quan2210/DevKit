@@ -1,0 +1,363 @@
+/*
+ * Kun bots (docs/design/kun-bots-v2-mockup.html). Layout and speech bubble use the design tokens;
+ * the art itself keeps its own illustration colours (see Design System §12).
+ */
+
+.kb-layer {
+  --kb-size: 4.25rem;
+}
+
+/* One element walks right then back left in one go; Mochi faces front, so it is never mirrored. */
+.kb-bot {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: var(--kb-size);
+  animation: kb-walk var(--kb-dur, 22s) linear var(--kb-delay, 0s) 1 both;
+  pointer-events: none;
+}
+.kb-bot.kb-parked {
+  animation: none;
+  left: auto;
+  /* Bottom right: the sidebar and its links stay free. */
+  right: calc(0.75rem + var(--kb-slot, 0) * (var(--kb-size) + 0.25rem));
+}
+/* "Always": keep walking back and forth for as long as the page is open. */
+.kb-bot.kb-loop,
+.kb-loop .kb-flip {
+  animation-iteration-count: infinite;
+}
+.kb-flip {
+  display: block;
+  animation: kb-face var(--kb-dur, 22s) linear var(--kb-delay, 0s) 1 both;
+}
+.kb-bot[data-bot="mochi"] .kb-flip,
+.kb-parked .kb-flip {
+  animation: none;
+}
+@keyframes kb-walk {
+  0% {
+    transform: translateX(0.5rem);
+  }
+  48%,
+  50% {
+    transform: translateX(calc(100vw - var(--kb-size) - 1rem));
+  }
+  100% {
+    transform: translateX(0.5rem);
+  }
+}
+@keyframes kb-face {
+  0%,
+  48% {
+    transform: scaleX(1);
+  }
+  50%,
+  98% {
+    transform: scaleX(-1);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.kb-hit {
+  pointer-events: auto;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 0.75rem;
+  -webkit-tap-highlight-color: transparent;
+}
+.kb-hit:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+.kb-hit svg,
+.kb-thumb {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.kb-hit:hover .kb-fx {
+  animation: kb-wiggle 0.5s ease-in-out;
+}
+@keyframes kb-wiggle {
+  25% {
+    transform: rotate(-5deg);
+  }
+  75% {
+    transform: rotate(5deg);
+  }
+}
+
+/* Talking: stop walking, keep breathing. */
+.kb-bot.kb-talk,
+.kb-bot.kb-talk .kb-flip,
+.kb-bot.kb-talk .kb-part {
+  animation-play-state: paused;
+}
+
+/* Moving parts of the art */
+.kb-part {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+.kb-leg {
+  animation: kb-step 0.5s ease-in-out infinite;
+}
+.kb-leg.kb-b {
+  animation-delay: -0.25s;
+}
+@keyframes kb-step {
+  0%,
+  100% {
+    transform: rotate(-20deg);
+  }
+  50% {
+    transform: rotate(20deg);
+  }
+}
+.kb-tail {
+  transform-origin: 100% 100%;
+  animation: kb-wag 0.35s ease-in-out infinite;
+}
+@keyframes kb-wag {
+  50% {
+    transform: rotate(-22deg);
+  }
+}
+.kb-bodybob {
+  animation: kb-bob 0.5s ease-in-out infinite;
+}
+@keyframes kb-bob {
+  50% {
+    transform: translateY(-2px);
+  }
+}
+.kb-waddle {
+  transform-origin: 50% 100%;
+  animation: kb-waddle 0.6s ease-in-out infinite;
+}
+@keyframes kb-waddle {
+  0%,
+  100% {
+    transform: rotate(-3.5deg);
+  }
+  50% {
+    transform: rotate(3.5deg);
+  }
+}
+.kb-ear {
+  transform-origin: 50% 100%;
+  animation: kb-ear 1.2s ease-in-out infinite;
+}
+@keyframes kb-ear {
+  50% {
+    transform: rotate(-8deg);
+  }
+}
+.kb-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: kb-blink 4s infinite;
+}
+@keyframes kb-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+.kb-stick {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+[data-mood="hype"] .kb-stick,
+[data-mood="special"] .kb-stick {
+  animation: kb-pump 0.28s ease-in-out infinite;
+}
+@keyframes kb-pump {
+  50% {
+    transform: rotate(-26deg) translateY(-3px);
+  }
+}
+
+/* Faces: only the group of the current mood shows. */
+.kb-m {
+  display: none;
+}
+[data-mood="normal"] .kb-m-normal,
+[data-mood="happy"] .kb-m-happy,
+[data-mood="wow"] .kb-m-wow,
+[data-mood="special"] .kb-m-special,
+[data-mood="wink"] .kb-m-wink,
+[data-mood="sad"] .kb-m-sad,
+[data-mood="sleepy"] .kb-m-sleepy,
+[data-mood="hype"] .kb-m-hype {
+  display: inline;
+}
+
+/* Reactions to a click */
+.kb-fx-react {
+  animation: kb-squash 0.55s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.kb-fx-spin {
+  animation: kb-spin 0.9s ease-in-out;
+}
+.kb-fx-sleep {
+  animation: kb-nod 1.4s ease-in-out infinite;
+}
+.kb-fx-sip {
+  animation: kb-sip 0.7s ease-in-out 3;
+}
+.kb-fx-shake {
+  animation: kb-shake 1.3s ease-in-out;
+}
+@keyframes kb-squash {
+  0% {
+    transform: scale(1, 1);
+  }
+  20% {
+    transform: scale(1.18, 0.8);
+  }
+  50% {
+    transform: translateY(-22px) scale(0.92, 1.12);
+  }
+  75% {
+    transform: scale(1.1, 0.9);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+@keyframes kb-spin {
+  0% {
+    transform: rotate(0);
+  }
+  40% {
+    transform: translateY(-26px) rotate(360deg);
+  }
+  100% {
+    transform: rotate(720deg);
+  }
+}
+@keyframes kb-nod {
+  50% {
+    transform: rotate(6deg) translateY(3px);
+  }
+}
+@keyframes kb-sip {
+  50% {
+    transform: rotate(-8deg) translateY(-3px);
+  }
+}
+@keyframes kb-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  15% {
+    transform: translateX(-5px) rotate(-5deg);
+  }
+  30% {
+    transform: translateX(5px) rotate(5deg);
+  }
+  45% {
+    transform: translateY(-16px) scale(1.06);
+  }
+  60% {
+    transform: translateX(-5px) rotate(-5deg);
+  }
+  75% {
+    transform: translateX(5px) rotate(5deg);
+  }
+}
+
+/* Speech bubble: follows the bot, never mirrored. */
+.kb-say {
+  position: absolute;
+  bottom: calc(100% + 0.375rem);
+  left: 0;
+  width: max-content;
+  max-width: min(13rem, 80vw);
+  padding: 0.4rem 1.75rem 0.4rem 0.7rem;
+  border: 1.5px solid var(--color-primary);
+  border-radius: 0.75rem 0.75rem 0.75rem 0.125rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--color-text) 18%, transparent);
+  pointer-events: auto;
+  animation: kb-pop 0.18s ease-out;
+}
+@keyframes kb-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+}
+.kb-who {
+  display: block;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+.kb-x {
+  position: absolute;
+  top: 0.15rem;
+  right: 0.15rem;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+.kb-x:hover {
+  background: var(--color-surface-muted);
+}
+
+.kb-pt {
+  position: absolute;
+  bottom: 70%;
+  font-size: 1.1rem;
+  pointer-events: none;
+  animation: kb-float 1s ease-out forwards;
+}
+@keyframes kb-float {
+  to {
+    transform: translate(var(--kb-dx, 0), -4.2rem) rotate(var(--kb-rot, 0deg));
+    opacity: 0;
+  }
+}
+
+/* Still mode (setting off, or the system asks for less motion): no walking, no hopping. */
+.kb-still *,
+.kb-still {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kb-bot,
+  .kb-flip,
+  .kb-part,
+  .kb-bodybob,
+  .kb-waddle,
+  .kb-blink,
+  .kb-stick,
+  .kb-fx,
+  .kb-pt {
+    animation: none !important;
+  }
+}

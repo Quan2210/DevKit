@@ -59,10 +59,10 @@ describe("JSON Formatter, two independent panes", () => {
     const user = userEvent.setup();
     renderTool(<JsonFormatter />);
     typeLeft('{ "keep":   "spacing" }');
-    await user.click(screen.getByRole("button", { name: "Copy sang ô phải" }));
+    await user.click(screen.getByRole("button", { name: "Sao chép sang ô phải" }));
     expect(right()).toHaveValue('{ "keep":   "spacing" }');
     typeRight("[1]");
-    await user.click(screen.getByRole("button", { name: "Copy sang ô trái" }));
+    await user.click(screen.getByRole("button", { name: "Sao chép sang ô trái" }));
     expect(left()).toHaveValue("[1]");
   });
 

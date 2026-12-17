@@ -6,15 +6,18 @@ import { ErrorBanner } from "../../components/common/ErrorBanner";
 import { Panel } from "../../components/common/Panel";
 import { Segmented } from "../../components/common/Segmented";
 import { StatusBadge } from "../../components/common/StatusBadge";
+import { Base64File } from "./Base64File";
 import { UndoBar } from "../../components/common/UndoBar";
 import { SplitAction, SplitButton, SplitWorkspace } from "../../components/layout/SplitWorkspace";
 import { ToolShell } from "../../components/layout/ToolShell";
 import { CodeEditor, type CodeEditorHandle } from "../../components/editors/CodeEditor";
 import { useDebounced } from "../../hooks/useDebounced";
+import { useDraft } from "../../hooks/useDraft";
 import { useHotkeys } from "../../hooks/useHotkeys";
 import { getGuide } from "../../i18n";
 import { formatNumber } from "../../i18n/format";
 import { useT } from "../../i18n/useT";
+import { MOD_ENTER_ARIA, MOD_ENTER_LABEL } from "../../lib/shortcuts";
 import { getTool } from "../../registry/tools.meta";
 import { convert, type Base64Mode } from "./core/convert";
 
@@ -27,8 +30,13 @@ export function Base64Tool() {
   const [cleared, setCleared] = useState<string | null>(null);
   const [kept, setKept] = useState({ value: "", mode: "encode" as Base64Mode, urlSafe: false });
   const editor = useRef<CodeEditorHandle>(null);
-  const debounced = useDebounced(input, 200);
-  const source = input === "" ? "" : debounced;
+  const [fileSource, setFileSource] = useState<"text" | "file">("text");
+  useDraft("base64", input, setInput);
+  // The debounced text only counts for the mode and alphabet it was typed under. After "Đổi chiều" (or a
+  // mode change) the live text is used at once, so no frame pairs old text with the new mode (A4).
+  const snapshot = useMemo(() => ({ input, key: `${mode}|${urlSafe}` }), [input, mode, urlSafe]);
+  const settled = useDebounced(snapshot, 200);
+  const source = input === "" ? "" : settled.key === snapshot.key ? settled.input : input;
 
   const result = useMemo(() => convert(source, mode, urlSafe), [source, mode, urlSafe]);
   if (
@@ -64,11 +72,55 @@ export function Base64Tool() {
   // Ctrl/Cmd+Enter has nothing to run here (conversion is live); swap is the primary action instead.
   useHotkeys([{ key: "Enter", mod: true, allowInInput: true, handler: swap }]);
 
+  const fileMode = fileSource === "file";
+  const sourceSwitch = (
+    <Segmented<"text" | "file">
+      label={t("base64.source")}
+      value={fileSource}
+      onChange={setFileSource}
+      options={[
+        { value: "text", label: t("base64.sourceText") },
+        { value: "file", label: t("base64.sourceFile") },
+      ]}
+    />
+  );
+
+  if (fileMode) {
+    return (
+      <ToolShell
+        tool={tool}
+        guide={getGuide("vi", tool.id)}
+        toolbar={
+          <>
+            {sourceSwitch}
+            <Segmented<Base64Mode>
+              label={t("common.mode")}
+              value={mode}
+              onChange={setMode}
+              options={[
+                { value: "encode", label: t("base64.encode") },
+                { value: "decode", label: t("base64.decode") },
+              ]}
+            />
+            <Checkbox
+              label={t("base64.urlSafe")}
+              checked={urlSafe}
+              onChange={(e) => setUrlSafe(e.target.checked)}
+            />
+          </>
+        }
+      >
+        <Base64File mode={mode} urlSafe={urlSafe} />
+      </ToolShell>
+    );
+  }
+
   return (
     <ToolShell
       tool={tool}
       guide={getGuide("vi", tool.id)}
       fill
+      toolbar={sourceSwitch}
       notice={
         error || cleared !== null ? (
           <div className="space-y-2">
@@ -147,6 +199,8 @@ export function Base64Tool() {
                 variant="primary"
                 icon={<ArrowLeftRight aria-hidden className="size-4" />}
                 onClick={swap}
+                title={t("shortcut.hint", { label: t("action.swap"), keys: MOD_ENTER_LABEL })}
+                aria-keyshortcuts={MOD_ENTER_ARIA}
                 disabled={!result.ok || lastGood === ""}
               >
                 {t("action.swap")}

@@ -66,7 +66,7 @@ export function Segmented<V extends string>({
       role="radiogroup"
       aria-label={label}
       className={cn(
-        "inline-flex gap-0.5 rounded-md border border-border-strong bg-surface-muted p-0.5",
+        "inline-flex max-w-full flex-wrap gap-0.5 rounded-md border border-border-strong bg-surface-muted p-0.5",
         stacked && "lg:w-full lg:flex-col",
       )}
     >

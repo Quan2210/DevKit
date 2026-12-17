@@ -500,3 +500,68 @@ Chọn **phương án A** (React Router framework mode + prerender). Đã chạy
 * **Phát hiện khi viết e2e:** Chromium vẫn báo sự kiện `request` cho request bị CSP chặn (`requestfailed` với `csp`, chưa hề ra mạng). Helper `watchExternal` loại những request này; chỉ request thực sự ra mạng mới tính.
 * **Kết quả toàn bộ e2e:** 187 qua. Lỗi `perf.spec.ts` (Markdown, ngưỡng thời gian) chỉ xuất hiện khi chạy song song cùng cả bộ, chạy riêng thì qua; `states.qa` "JSON clipboard" là `test.fail` đã biết. Không có sai khác Design System (§12).
 * **Còn lại:** Firefox/WebKit chưa chạy; chưa kiểm bằng trình đọc màn hình.
+
+## Phụ lục D — Nhóm tool mở rộng N1–N9 (kế hoạch theo lô, 2026-12-16)
+
+* **Nguồn đã duyệt (2026-12-16):** PRD §3.14–3.23, `docs/design/new-tools-spec.md`. Chưa viết code tool nào; mới có bước nền.
+* **Bước nền (đã làm):** đăng ký 9 tool ở `status: "planned"` trong `src/registry/tools.meta.ts` (nên chưa có route, nav, Home, sitemap), thêm khoá i18n tiêu đề/mô tả ở `src/i18n/locales/vi.ts`, mở rộng `ToolIconName` và `ToolIcon` (9 icon Lucide đã kiểm là có trong bản cài). Mục đích: mỗi lô chỉ đổi `status` thành `"ready"` và thêm route/feature của mình, không cùng sửa file chung. Kiểm tra: typecheck, eslint, vitest 1197 qua.
+* **Mỗi lô là một nhánh và một PR; trong lô, các tool độc lập làm song song.** Một tool gồm `src/features/<tool>/` (`core/` thuần + test trước, UI sau), `src/routes/tools/<slug>.tsx`, khoá i18n đầy đủ (UI, lỗi, hướng dẫn trong `guides/vi.ts`), đổi `status` sang `ready`, e2e riêng (axe sáng/tối, không request ra ngoài, không tràn ngang 320–1440 px).
+* **Lô 1 (N1 Timestamp, N2 URL, N3 Hash):** component dùng chung `ValueRow`; `core` có test theo vector/ví dụ ở PRD. Hash: MD5 tự viết, đối chiếu vector chuẩn; băm tệp ngoài luồng chính khi lớn.
+* **Lô 2 (N4 Regex, N5 Data Converter, N6 Cron):** prop `highlights` cho `CodeEditor` (không đổi hành vi các tool khác); Regex chạy trong Web Worker có timeout (kiểm CSP `worker-src`); Data Converter dùng `yaml` và `smol-toml` (đã chốt, spec §15 Q2–Q3; thêm vào `package.json` khi làm lô này và đo bundle bằng `check:bundle`); Cron tự viết bộ phân tích và tính lần chạy theo múi giờ.
+* **Lô 3 (N7 Case, N8 Number Base, N9 Password):** Password dùng EFF Long Wordlist (đã chốt, spec §15 Q6; chunk riêng, chỉ tải khi mở chế độ Passphrase, ghi nguồn CC BY 3.0); `NumberField` chuyển sang `components/common` nếu dùng ở Number Base.
+* **Rủi ro chính:** (1) bundle: mỗi tool nằm trong chunk lazy của route, chạy `check:bundle` mỗi lô; (2) regex backtracking quá mức: bắt buộc worker + timeout, có e2e với pattern xấu; (3) DST và múi giờ ở Timestamp/Cron: test qua các mốc chuyển giờ; (4) sai lệch modulo khi sinh số ngẫu nhiên: rejection sampling, có test với `getRandomValues` giả.
+* **Việc chưa làm:** kiểm mức hỗ trợ TOML 1.1 của `smol-toml` và đo bundle khi thêm thư viện; ghi sai khác thật (nếu có) vào Design System §12 khi implement.
+
+### D.5 Lô 1 — đã triển khai (2026-12-16)
+
+* **Đã làm:** N1 Unix Timestamp, N2 URL Encode/Decode & Parser, N3 Hash Generator đã chuyển `status: "ready"`; thêm component dùng chung `ValueRow` và `KeyValueEditor`; hướng dẫn tiếng Việt cho cả 3 tool.
+* **Kiểm chứng:** unit + component test 1277 đạt; typecheck và eslint sạch; `build`, `check:seo`, `check:bundle` đạt; e2e `routes.spec` cho 3 route mới đạt (axe sáng/tối, không request ngoài, không tràn ngang 375–1440px).
+* **Sai khác so với thiết kế:** giờ không tồn tại do nhảy DST được dời tới theo độ dài khoảng nhảy (chế độ "compatible" của Temporal), giờ trùng lấy lần sớm hơn; PRD §3.15 đã chỉnh cho khớp.
+* **Chưa làm:** MD5 tự cài (Web Crypto không có MD5) đã đối chiếu với `node:crypto` cho độ dài 0–200 nhưng chưa đo hiệu năng với tệp 100 MB trên trình duyệt thật; e2e riêng cho luồng nhập liệu của 3 tool chưa viết (component test đã phủ).
+
+### D.6 Lô 2 — đã triển khai (2026-12-16)
+
+* **Đã làm:** N4 Regex Tester (chạy trong Web Worker, timeout 1 giây, tô match có số thứ tự trong `CodeEditor`), N5 Data Converter (JSON, YAML, TOML, CSV; báo cáo mất thông tin), N6 Cron Parser (giải thích tiếng Việt, 10 lần chạy kế tiếp theo múi giờ, trình dựng hai chiều) đã chuyển `status: "ready"`.
+* **Thư viện:** `yaml` 2.9.1 và `smol-toml` 1.9.1; phần đọc và ghi CSV và Cron tự viết. Chunk lazy của route Data Converter ≈ 123 KB (chưa nén), Regex Tester ≈ 11 KB cộng worker ≈ 52 KB, Cron ≈ 13 KB; `check:bundle` đạt.
+* **Kiểm chứng:** unit và component test 1345 đạt; typecheck, eslint sạch; `build`, `check:seo`, `check:bundle` đạt; e2e đạt cho 3 route (axe sáng/tối, không request ngoài, không tràn ngang) và `batch2.spec.ts` (worker chạy dưới CSP, `(a+)+$` bị dừng sau timeout mà trang vẫn dùng được).
+* **Sai khác so với thiết kế:** xem Design System §12 (prop `matches`; `Segmented`/`<select>`/`<details>` thay cho Select/popover). Giờ cron rơi vào khoảng DST nhảy được dời tới, giờ lặp chỉ chạy một lần.
+* **Chưa làm:** chưa kiểm `smol-toml` với TOML 1.1; chưa có panel "Giải thích pattern" của Regex (giai đoạn 2); worker Regex còn kéo theo catalog i18n (≈ 52 KB) và có thể tách nhỏ hơn.
+
+### D.7 Lô 3 — đã triển khai (2026-12-16)
+
+* **Đã làm:** N7 Case Converter (9 kiểu, kể cả slug bỏ dấu tiếng Việt, chế độ từng dòng), N8 Number Base (cơ số 2–36 bằng BigInt, bù hai 8/16/32/64 bit, dải bit, tab đơn vị dung lượng hệ 1000 và 1024), N9 Password & Random String (mật khẩu, passphrase EFF Long Wordlist, chuỗi hex/Base64URL/tùy chọn; rejection sampling; entropy và nhãn độ mạnh) đã chuyển `status: "ready"`. Cả 9 tool N1–N9 đã live.
+* **Danh sách từ:** EFF Long Wordlist (7.776 từ, CC BY 3.0 US) tải từ eff.org lúc phát triển, đóng gói thành module riêng (≈ 62 KB) và chỉ tải khi mở chế độ Passphrase; trang có ghi nguồn.
+* **Kiểm chứng:** unit và component test 1390 đạt; typecheck, eslint sạch; build, check:seo, check:bundle đạt; toàn bộ e2e (≈ 266 test) đạt.
+* **Sửa trong lúc kiểm:** bộ chọn đơn vị của Unix Timestamp tràn 5px ở 320px, đã rút ngắn nhãn (s, ms, µs, ns). Cron bắt đầu với ô trống như các tool khác (có Mẫu và Xóa); Regex và Cron đặt tên nút mẫu là "Mẫu". Các spec QA chung được chuyển sang đếm theo registry (sitemap) và miễn ô "Mẫu" cho tool vốn đã có nội dung sống (Unix Timestamp, Number Base, Password).
+* **Đã bổ sung sau QA:** Password có nút ẩn/hiện từng dòng (tùy chọn ẩn toàn bộ luôn thắng); Number Base có Mẫu và Xóa; `smol-toml` 1.9.1 đã kiểm với cú pháp TOML 1.1 (xuống dòng và dấu phẩy cuối trong bảng nội tuyến, `\e`, `\xHH`, giờ không giây).
+
+### D.8 QA độc lập và review code (Lô 1–3)
+
+* **QA vòng 1** (agent `qa-engineer`, ngữ cảnh sạch): lập bảng truy vết 37 tiêu chí chấp nhận, thêm ≈ 350 test (`*.qa.test.ts`, `tools-ui.qa.test.tsx`, `new-tools.qa2.spec.ts`). Tìm 2 lỗi Major (giải thích Cron sai khi bước không chia hết chu kỳ; slug sai với chữ Đ viết hoa) và 9 lỗi Minor (năm < 100, khóa HMAC rỗng, cột `__proto__`, số nguyên TOML lớn, merge key YAML, `.inf/.nan`, quy tắc OR của Cron, `aria-invalid`, danh sách bảng query, tương phản `danger` và `warning-fg`). Đã sửa hết; test "mong đợi thất bại" chuyển thành test thường.
+* **Review vòng 1** (agent `tech-lead-reviewer`): 1 HIGH (số nguyên YAML lớn mất chính xác, không báo), 4 MEDIUM (trình dựng Cron chế độ Cụ thể; Hash hiện kết quả của tệp cũ; ngưỡng 200.000 ký tự cho Case và Data Converter; gom cột CSV bậc hai). Đã sửa hết kèm `review-fixes.test.tsx`.
+* **QA vòng 2** (`*.qa3.*`): 1 Major (ẩn từng dòng còn lại khi bật ẩn toàn bộ), 3 Minor Hash, 1 test chập chờn (danh sách EFF có từ chứa `-`). Đã sửa.
+* **Review vòng 2:** không có CRITICAL/HIGH; 1 MEDIUM (Hash đọc và băm lại cả tệp 100 MB cho mỗi lần chạy, không hủy lần cũ) đã sửa: đọc tệp một lần, hủy giữa các lát, không chạy lại khi chỉ gõ văn bản ở chế độ tệp. Các LOW đã sửa: Swap khi dữ liệu lớn đã sửa, báo va chạm khóa khi làm phẳng CSV và dòng so le của mảng lồng mảng, nút ẩn/hiện một dòng chỉ dùng nhãn (bỏ `aria-pressed`), tương phản ghi lại đúng số, các điểm lệch thiết kế ghi vào Design System §12.
+* **Ghi nhận, chưa sửa:** mốc 1 giây của Regex tính từ lúc gửi yêu cầu nên lần chạy đầu tiên còn gồm thời gian tải worker (≈ 52 KB); khởi động trước worker làm yêu cầu tải worker không bao giờ "xong" trong Playwright (`networkidle` treo), nên đã bỏ. Hướng đúng là bắt tay "ready" từ worker rồi mới tính giờ.
+* **Làm thêm theo plan:** panel "Giải thích pattern" của Regex (giai đoạn 2: `core/explain.ts`, đọc từng ký hiệu, có test); cấu hình Playwright chạy thêm Firefox và WebKit khi đặt `PW_BROWSERS=all`.
+
+### D.9 Kiểm thử UI/UX bằng "người dùng khó tính"
+
+* **Cách làm:** một phiên độc lập (agent không đọc mã, chỉ thao tác trên trình duyệt thật ở 1024, 768, 375 px, giao diện sáng/tối) làm các việc thật trên 9 tool mới, so với DevToys, CyberChef, regex101, crontab.guru, epochconverter. Kết quả: không có Blocker; điểm 6,5–8,5 trên 10 từng tool; 4 vấn đề Major và khoảng 12 Minor.
+* **Đã sửa (Major):** (1) thanh trên cùng ở 375 và 768 px: ô tìm nhanh thu thành biểu tượng và mở thanh tìm toàn chiều rộng khi bấm (phone), giữ rộng tối thiểu và ẩn nhãn Ctrl K ở tablet, ẩn tên nhóm trong breadcrumb dưới lg; (2) Cron: trình dựng nằm ngay dưới phần giải thích, mở sẵn, dùng được khi biểu thức rỗng (bắt đầu từ mỗi phút), có chú thích số cho Thứ và Tháng; (3) font ligature biến `<=` thành `≤` trong ô pattern: tắt ligature cho `.font-mono`, CodeMirror, input, textarea; (4) Timestamp nhận `dd/MM/yyyy [HH:mm[:ss]]` và lỗi ngày giờ chỉ hiện sau 0,6 giây ngừng gõ.
+* **Đã sửa (Minor):** Regex hiện "Đã dừng vì pattern chạy quá 1 giây" thay vì lời mời nhập pattern, gợi ý bật cờ m khi pattern có ^ hoặc $ và văn bản nhiều dòng, nhãn "vị trí N · M ký tự"; Data Converter có nhãn Từ/Sang hiện rõ, nhãn Thụt lề và tự đổi chỗ khi chọn trùng định dạng; Case Converter thêm lowercase, UPPERCASE, Train-Case và tùy chọn "Bỏ dấu tiếng Việt"; Password ẩn dòng "nhãn chỉ dựa trên độ dài" ở chế độ passphrase; Hash rút gọn nhãn cảnh báo thành "Không dùng cho bảo mật"; Number Base có placeholder cho ô dung lượng và nhãn (SI)/(IEC).
+* **Ghi nhận, chưa làm (xếp theo giá trị):** liên kết chia sẻ chỉ mang tùy chọn không mang dữ liệu; lịch sử và công cụ gần đây (chỉ lưu cục bộ); chip múi giờ nhanh và xuất mã (JS, Python, SQL) cho Timestamp; SHA-3 và CRC32; hiện đường dẫn và fragment đã giải mã trong URL parser; đồng bộ giao diện JSON Formatter với các tool mới; nhóm điều hướng "Thời gian" và "Văn bản"; ô soạn pattern nhiều dòng; thanh trượt độ dài mật khẩu.
+
+### D.11 Pha E: dùng chung và riêng tư
+
+* **E1 Đổi "Copy" thành "Sao chép":** mọi giá trị trong `locales/vi.ts` và `guides/vi.ts` (cả "Đã copy", "Không copy được", "Copy tất cả", "Copy sang ô phải"…); các test vitest và e2e hỏi tên truy cập được thay bằng chuỗi mới; từ "copy" chỉ còn ở định danh mã.
+* **E2 Chia sẻ cài đặt:** `lib/share.ts` (bộ đọc kiểm hợp lệ: `oneOf`, `intBetween`, `flag`, `buildShareUrl`), `useSharedOptions` (áp dụng một lần ở lần render client đầu, an toàn hydration), `ShareSettingsButton`. Tham số theo tool: Timestamp `tz`, `unit`; Hash `hmac`, `format`, `keyFormat`; Password `mode`, `length`, `groups`, `noAmbiguous`; Case `perLine`, `stripMarks`; Data Converter `from`, `to`; Regex `flags`; Cron `preset` (chỉ khi biểu thức đúng bằng một mẫu có sẵn, nút tắt khi người dùng tự gõ); Number Base `tab`, `base`, `unit`. Test `share-settings.test.tsx` chứng minh text, pattern, khóa, giá trị đã tạo, biểu thức tự gõ và số không bao giờ nằm trong URL, và tham số sai bị bỏ qua.
+* **E3 Gần đây:** `useRecentTools` (id, tối đa 5, khóa `recentTools`), ghi trong `AppShell`, hiện ở Trang chủ (`RecentTools`) và Ctrl+K khi chưa gõ; có nút xóa.
+* **E4 Nhớ nội dung đang làm dở:** tắt mặc định; `useDraft`, `lib/drafts.ts` (danh sách cho phép, trần 200.000 ký tự), `DraftSettings` trong menu giao diện; JWT, Password, Hash không bao giờ ghi (test `drafts.test.tsx`). Markdown giữ bản nháp riêng đã có. Quy tắc riêng tư ghi ở Design System §12 và trong hướng dẫn từng tool.
+* **E5 Gợi ý phím tắt:** `title` và `aria-keyshortcuts` cho các nút đã có Ctrl/Cmd+Enter; "Sao chép kết quả" chưa có phím nên không gợi ý.
+* **Không làm:** Mermaid/KaTeX, lịch sử nội dung.
+
+### D.10 Rà soát các tool gốc (QA độc lập + người dùng khó tính)
+
+* **Đã sửa:** tìm nhanh và lọc trang chủ không phân biệt dấu ("mau" ra "Màu"); lỗi parse JSON/XML hiện nguyên nhân bằng tiếng Việt (lỗi lạ giữ nguyên văn); UUID có sẵn 1 giá trị khi vào trang; JWT bỏ tiền tố "Bearer"; Base64 giải mã thường tự nhận Base64URL; query `$regex` của JSON từ chối nhóm lặp lồng nhau như `(a+)+` (trước đó có thể treo tab); `diffJson` giữ đúng giới hạn 500; nhóm điều hướng "Thời gian" và "Lập trình"; skip link không ghi `#main` vào URL; vitest `testTimeout` 15 giây.
+* **Giới hạn đã biết:** bộ lọc ReDoS chỉ chặn nhóm lặp lồng nhau, không chặn mọi dạng backtrack (như `(a|a)+`); muốn chặn hết cần chạy query trong Worker có timeout.
+* **Chưa làm:** toolbar JSON Formatter chưa có nhãn chữ; thống kê Text Compare đếm theo khối; HTML Preview "Máy tính" ở chế độ chia đôi vẫn kích hoạt giao diện mobile; xác minh chữ ký JWT, UUID v7/ULID, XPath, OKLCH và thang shade; `generateHarmony` với NaN trả danh sách rỗng (UI không chạm tới).

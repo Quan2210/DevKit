@@ -117,7 +117,7 @@ test.describe("HTML Preview", () => {
         .poll(async () => Math.round((await frame(page).boundingBox())!.width))
         .toBe(width);
     }
-    await page.getByRole("radio", { name: "Máy tính (vừa khung)" }).click();
+    await page.getByRole("radio", { name: "Máy tính (1280 px, thu vừa khung)" }).click();
     await expect.poll(async () => (await frame(page).boundingBox())!.width).toBeGreaterThan(400);
   });
 
@@ -137,8 +137,8 @@ test.describe("HTML Preview", () => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await open(page);
     await type(page, `<p>${MARK}</p>`);
-    await page.getByRole("button", { name: "Copy" }).first().click();
-    await page.getByRole("menuitem", { name: "Copy HTML" }).click();
+    await page.getByRole("button", { name: "Sao chép" }).first().click();
+    await page.getByRole("menuitem", { name: "Sao chép HTML" }).click();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`<p>${MARK}</p>`);
     await page.getByRole("button", { name: "Tải xuống" }).click();
     const [download] = await Promise.all([

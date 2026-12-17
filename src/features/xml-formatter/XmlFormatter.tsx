@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Notice } from "../../components/common/Notice";
 import { useT } from "../../i18n/useT";
 import { getTool } from "../../registry/tools.meta";
+import { XmlExtras } from "./XmlExtras";
 import { DualPaneTool, type DataAdapter } from "../data-tools/DualPaneTool";
 import { xmlToTree } from "../data-tools/model";
 import {
@@ -43,9 +44,18 @@ export function XmlFormatter() {
       labels={labels}
       extraNotice={(texts) => {
         const encoding = texts.left.trim() === "" ? undefined : declaredEncoding(texts.left);
-        return encoding !== undefined && !isUtf8(encoding) ? (
-          <Notice tone="warning">{t("xml.encodingNotice", { encoding })}</Notice>
-        ) : null;
+        const notice =
+          encoding !== undefined && !isUtf8(encoding) ? (
+            <Notice tone="warning">{t("xml.encodingNotice", { encoding })}</Notice>
+          ) : null;
+        // Nothing to offer on an empty editor, so the notice area keeps no empty row.
+        if (texts.left.trim() === "") return notice;
+        return (
+          <div className="space-y-2">
+            {notice}
+            <XmlExtras text={texts.left} />
+          </div>
+        );
       }}
     />
   );

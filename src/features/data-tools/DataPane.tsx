@@ -1,24 +1,4 @@
-import {
-  ArrowDownAZ,
-  ArrowUpDown,
-  ArrowUpZA,
-  ChevronsDownUp,
-  ChevronsUpDown,
-  ClipboardPaste,
-  Copy,
-  Download,
-  Eraser,
-  Filter,
-  FileText,
-  FileUp,
-  ListTree,
-  Redo2,
-  Save,
-  Search,
-  Shrink,
-  Table2,
-  Undo2,
-} from "lucide-react";
+import { ClipboardPaste, Copy, Download, FileUp, Save } from "lucide-react";
 import {
   useEffect,
   useMemo,
@@ -36,9 +16,9 @@ import { Button } from "../../components/common/Button";
 import { CopyButton } from "../../components/common/CopyButton";
 import { ErrorBanner } from "../../components/common/ErrorBanner";
 import { IconButton } from "../../components/common/IconButton";
+import { DataToolbar } from "./DataToolbar";
 import { MenuButton } from "../../components/common/MenuButton";
 import { Panel } from "../../components/common/Panel";
-import { Segmented } from "../../components/common/Segmented";
 import { StatusBadge } from "../../components/common/StatusBadge";
 import { CodeEditor, type CodeEditorHandle } from "../../components/editors/CodeEditor";
 import { useDebounced } from "../../hooks/useDebounced";
@@ -72,7 +52,6 @@ import {
   type DataLabels,
   type DiffMarks,
   type EditOp,
-  type Indent,
   type NodeAction,
   type NodePath,
   type PaneState,
@@ -93,6 +72,8 @@ export interface DataPaneProps {
   setText: (text: string) => void;
   /** Debounced validation of this pane's text; null when it is blank. */
   analysis: Result<TreeNode, ToolError> | null;
+  /** The tool's error banner is naming this pane: the badge must then never say "valid". */
+  flagged?: boolean;
   /** Compare mode: what differs in this pane's tree. */
   diff?: DiffMarks;
   editorRef: RefObject<CodeEditorHandle | null>;
@@ -117,6 +98,7 @@ export function DataPane({
   patch,
   setText,
   analysis,
+  flagged = false,
   diff,
   editorRef,
   handleRef,
@@ -291,18 +273,44 @@ export function DataPane({
   // The query bar: the result shows in place of the pane until Apply writes it into the text.
   const querySupport = support?.query;
   const debouncedQuery = useDebounced(pane.query, 250);
-  const queryRun = useMemo(() => {
-    if (!querySupport || !pane.queryOpen || !isQueryActive(debouncedQuery) || !analysis?.ok) {
-      return null;
-    }
+  const queryActive =
+    !!querySupport && pane.queryOpen && isQueryActive(debouncedQuery) && !!analysis?.ok;
+  // A query that holds a regex runs in a worker with a timeout, so a pattern that backtracks badly
+  // cannot freeze the page; every other query stays synchronous.
+  const queryAsync =
+    queryActive && !!querySupport?.runAsync && !!querySupport.needsAsync?.(debouncedQuery);
+  const asyncKey = queryAsync
+    ? `${pane.indent}\u0000${JSON.stringify(debouncedQuery)}\u0000${debouncedText}`
+    : "";
+  const [asyncRun, setAsyncRun] = useState<{
+    key: string;
+    run: Awaited<ReturnType<NonNullable<NonNullable<typeof querySupport>["runAsync"]>>>;
+  } | null>(null);
+  useEffect(() => {
+    if (!queryAsync || !querySupport?.runAsync) return;
+    const controller = new AbortController();
+    void querySupport
+      .runAsync(debouncedText, debouncedQuery, pane.indent, controller.signal)
+      .then((run) => {
+        if (!controller.signal.aborted && run) setAsyncRun({ key: asyncKey, run });
+      });
+    // A newer query, closing the bar or leaving the tool stops this run and frees its worker.
+    return () => controller.abort();
+  }, [queryAsync, asyncKey, querySupport, debouncedText, debouncedQuery, pane.indent]);
+  const syncRun = useMemo(() => {
+    if (!queryActive || queryAsync || !querySupport) return null;
     return querySupport.run(debouncedText, debouncedQuery, pane.indent);
-  }, [querySupport, pane.queryOpen, debouncedQuery, analysis, debouncedText, pane.indent]);
+  }, [queryActive, queryAsync, querySupport, debouncedQuery, debouncedText, pane.indent]);
+  const queryRun = queryAsync ? (asyncRun?.key === asyncKey ? asyncRun.run : null) : syncRun;
   const queryOk = queryRun?.ok ? queryRun.value : null;
   const closeQuery = () => patch({ queryOpen: false, query: emptyQuery });
-  const applyQuery = () => {
+  const applyQuery = async () => {
     if (!querySupport) return;
-    const run = querySupport.run(pane.text, pane.query, pane.indent);
-    if (!run.ok) return;
+    const run =
+      querySupport.runAsync && querySupport.needsAsync?.(pane.query)
+        ? await querySupport.runAsync(pane.text, pane.query, pane.indent)
+        : querySupport.run(pane.text, pane.query, pane.indent);
+    if (!run || !run.ok) return;
     setText(run.value.text);
     patch({ queryOpen: false, query: emptyQuery, view: "text" });
   };
@@ -617,7 +625,7 @@ export function DataPane({
               : null
           }
           error={queryRun && !queryRun.ok ? queryRun.error.message : null}
-          onApply={applyQuery}
+          onApply={() => void applyQuery()}
           onCancel={closeQuery}
         />
       ) : null}
@@ -662,131 +670,65 @@ export function DataPane({
       expandable
       subbar={subbar}
       toolbar={
-        <>
-          <Segmented<View>
-            label={`${t("view.label")} · ${title}`}
-            iconOnly
-            value={pane.view}
-            onChange={changeView}
-            options={[
-              {
-                value: "text",
-                label: t("view.text"),
-                icon: <FileText aria-hidden className={ICON} />,
-              },
-              {
-                value: "minify",
-                label: t("view.minify"),
-                icon: <Shrink aria-hidden className={ICON} />,
-              },
-              {
-                value: "tree",
-                label: t("view.tree"),
-                icon: <ListTree aria-hidden className={ICON} />,
-              },
-              {
-                value: "table",
-                label: t("view.table"),
-                icon: <Table2 aria-hidden className={ICON} />,
-              },
-            ]}
-          />
-          <Segmented<"2" | "4">
-            label={`${t("json.indent")} · ${title}`}
-            iconOnly
-            value={String(pane.indent) as "2" | "4"}
-            onChange={(value) => patch({ indent: Number(value) as Indent })}
-            options={[
-              { value: "2", label: t("json.indent2"), icon: <span aria-hidden>{"2"}</span> },
-              { value: "4", label: t("json.indent4"), icon: <span aria-hidden>{"4"}</span> },
-            ]}
-          />
-          {support ? (
-            <>
-              <IconButton
-                label={t("tree.expandAll")}
-                icon={<ChevronsUpDown aria-hidden className={ICON} />}
-                disabled={!tree}
-                onClick={() => tree && setExpanded(allContainerIds(tree))}
-              />
-              <IconButton
-                label={t("tree.collapseAll")}
-                icon={<ChevronsDownUp aria-hidden className={ICON} />}
-                disabled={!tree}
-                onClick={() => tree && setExpanded(new Set([tree.id]))}
-              />
-            </>
-          ) : null}
-          {adapter.sortable ? (
-            <IconButton
-              label={sortLabel}
-              aria-pressed={pane.sort !== "off"}
-              icon={
-                pane.sort === "asc" ? (
-                  <ArrowDownAZ aria-hidden className={ICON} />
-                ) : pane.sort === "desc" ? (
-                  <ArrowUpZA aria-hidden className={ICON} />
-                ) : (
-                  <ArrowUpDown aria-hidden className={ICON} />
-                )
-              }
-              onClick={() => patch({ sort: NEXT_SORT[pane.sort] })}
-            />
-          ) : null}
-          {querySupport ? (
-            <IconButton
-              label={t("query.open")}
-              aria-pressed={pane.queryOpen}
-              icon={<Filter aria-hidden className={ICON} />}
-              disabled={blank || !analysis?.ok}
-              onClick={() => (pane.queryOpen ? closeQuery() : patch({ queryOpen: true }))}
-            />
-          ) : null}
-          {support ? (
-            <IconButton
-              label={t("search.open")}
-              aria-pressed={search.open}
-              icon={<Search aria-hidden className={ICON} />}
-              disabled={!canSearch}
-              onClick={() =>
-                search.open ? closeSearch() : setSearch((state) => ({ ...state, open: true }))
-              }
-            />
-          ) : null}
-          <span aria-hidden className="mx-0.5 h-5 w-px bg-border" />
-          <IconButton
-            label={t("action.sample")}
-            icon={<FileText aria-hidden className={ICON} />}
-            onClick={() => {
-              patch({ view: "text" });
-              setText(labels.sample);
-            }}
-          />
-          <IconButton
-            label={t("action.clear")}
-            icon={<Eraser aria-hidden className={ICON} />}
-            onClick={() => setText("")}
-            disabled={pane.text === ""}
-          />
-          <IconButton
-            label={t("pane.undo")}
-            icon={<Undo2 aria-hidden className={ICON} />}
-            onClick={() => editorRef.current?.undo()}
-            disabled={!texting && !support}
-          />
-          <IconButton
-            label={t("pane.redo")}
-            icon={<Redo2 aria-hidden className={ICON} />}
-            onClick={() => editorRef.current?.redo()}
-            disabled={!texting && !support}
-          />
-        </>
+        <DataToolbar
+          title={title}
+          view={pane.view}
+          onView={changeView}
+          indent={pane.indent}
+          onIndent={(indent) => patch({ indent })}
+          tree={
+            support
+              ? {
+                  available: !!tree,
+                  onExpandAll: () => tree && setExpanded(allContainerIds(tree)),
+                  onCollapseAll: () => tree && setExpanded(new Set([tree.id])),
+                }
+              : undefined
+          }
+          sort={
+            adapter.sortable
+              ? {
+                  value: pane.sort,
+                  label: sortLabel,
+                  onNext: () => patch({ sort: NEXT_SORT[pane.sort] }),
+                }
+              : undefined
+          }
+          filter={
+            querySupport
+              ? {
+                  open: pane.queryOpen,
+                  disabled: blank || !analysis?.ok,
+                  onToggle: () => (pane.queryOpen ? closeQuery() : patch({ queryOpen: true })),
+                }
+              : undefined
+          }
+          search={
+            support
+              ? {
+                  open: search.open,
+                  disabled: !canSearch,
+                  onToggle: () =>
+                    search.open ? closeSearch() : setSearch((state) => ({ ...state, open: true })),
+                }
+              : undefined
+          }
+          onSample={() => {
+            patch({ view: "text" });
+            setText(labels.sample);
+          }}
+          onClear={() => setText("")}
+          clearDisabled={pane.text === ""}
+          onUndo={() => editorRef.current?.undo()}
+          onRedo={() => editorRef.current?.redo()}
+          historyDisabled={!texting && !support}
+        />
       }
       actions={
         <>
           {analysis ? (
-            <StatusBadge tone={analysis.ok ? "success" : "danger"}>
-              {analysis.ok ? t("status.valid") : t("status.invalid")}
+            <StatusBadge tone={analysis.ok && !flagged ? "success" : "danger"}>
+              {analysis.ok && !flagged ? t("status.valid") : t("status.invalid")}
             </StatusBadge>
           ) : null}
           {support ? (

@@ -12,6 +12,8 @@ export interface DialogProps {
   children: ReactNode;
   /** "left" renders a navigation drawer (mobile menu), "right" a side panel (help); "center" a modal. */
   placement?: "center" | "left" | "right";
+  /** Width of a centered dialog: "lg" for dialogs with tabs or two columns. */
+  size?: "md" | "lg";
   footer?: ReactNode;
 }
 
@@ -25,6 +27,7 @@ export function Dialog({
   title,
   children,
   placement = "center",
+  size = "md",
   footer,
 }: DialogProps) {
   const t = useT();
@@ -61,7 +64,10 @@ export function Dialog({
           ? "h-dvh max-h-none w-72 max-w-[85vw] rounded-r-xl"
           : placement === "right"
             ? "ml-auto h-dvh max-h-none w-[32rem] max-w-[92vw] rounded-l-xl"
-            : "m-auto w-[28rem] max-w-[calc(100vw-2rem)] rounded-xl",
+            : cn(
+                "m-auto max-w-[calc(100vw-2rem)] rounded-xl",
+                size === "lg" ? "w-[44rem]" : "w-[28rem]",
+              ),
       )}
     >
       <div className="flex max-h-dvh flex-col">

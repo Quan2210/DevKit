@@ -326,21 +326,23 @@ export function MarkdownPreview() {
 
   const notice = client ? (
     <div className="space-y-2">
-      {!bannerDismissed ? (
+      {!bannerDismissed || (rendered.droppedHtml && showPreview) ? (
         <Notice tone="info">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span>{t("markdown.banner")}</span>
-            <Button variant="ghost" onClick={() => dismissBanner(true)}>
-              {t("markdown.bannerClose")}
-            </Button>
+            <div className="space-y-1">
+              {!bannerDismissed ? <p>{t("markdown.banner")}</p> : null}
+              {rendered.droppedHtml && showPreview ? <p>{t("markdown.rawHtmlDropped")}</p> : null}
+            </div>
+            {!bannerDismissed ? (
+              <Button variant="ghost" onClick={() => dismissBanner(true)}>
+                {t("markdown.bannerClose")}
+              </Button>
+            ) : null}
           </div>
         </Notice>
       ) : null}
       {fileError ? <ErrorBanner title={fileError} /> : null}
       {rendered.failed ? <ErrorBanner title={t("markdown.renderFailed")} /> : null}
-      {rendered.droppedHtml && showPreview ? (
-        <Notice tone="info">{t("markdown.rawHtmlDropped")}</Notice>
-      ) : null}
       {draftEnabled ? <Notice tone="info">{t("markdown.draftHint")}</Notice> : null}
       {draftTooLarge ? <Notice tone="warning">{t("markdown.draftTooLarge")}</Notice> : null}
       {cleared !== null ? (
