@@ -409,6 +409,47 @@ Chín tool ở §3.15–3.23 là các mục N1–N9 của §13.1. **Đã duyệt
 - Entropy = độ dài × log2(kích thước bộ ký tự) hiển thị đúng; thiếu Web Crypto thì báo lỗi, không dùng `Math.random()`.
 - Tải lại trang không còn mật khẩu nào trong storage hay URL.
 
+## 3.24. String Escape/Unescape — P2 (N12, Lô 4) *(đề xuất 2026-12-17; thực thi theo yêu cầu "đưa vào thực thi luôn" của chủ dự án, UI chưa qua bước duyệt riêng, xem `docs/design/more-tools-spec.md`)*
+
+**Yêu cầu:**
+- Hai chiều Escape/Unescape cho **JSON, JavaScript (nháy kép/đơn/template), HTML, URL (component hoặc cả URL), Unicode (`\uXXXX` hoặc `\u{…}`), SQL, CSV, Regex**; tuỳ chọn theo định dạng (dấu nháy bao ngoài, chỉ ký tự ngoài ASCII).
+- Unescape lỗi báo tiếng Việt kèm **dòng/cột** (escape thiếu số hex, `\` ở cuối chuỗi, entity lạ, nháy lẻ…), giữ kết quả hợp lệ gần nhất; không throw ra ngoài.
+- HTML dùng bảng entity tên tĩnh (Latin-1, Latin mở rộng, ký hiệu thông dụng) và entity số; không dùng DOMParser.
+- Tuyến tính với input lớn (1 MB trong vài giây ở mọi định dạng); đổi chiều dùng output làm input.
+
+**Acceptance Criteria:** round-trip escape→unescape đúng với Unicode, emoji (cặp surrogate), ký tự điều khiển, `\u0000`; lỗi nêu đúng vị trí; chia sẻ liên kết chỉ mang định dạng/chiều/tuỳ chọn.
+
+## 3.25. List Utilities — P2 (N13, Lô 4) *(đề xuất 2026-12-17; thực thi theo yêu cầu "đưa vào thực thi luôn" của chủ dự án, UI chưa qua bước duyệt riêng, xem `docs/design/more-tools-spec.md`)*
+
+**Yêu cầu:**
+- Danh sách mỗi dòng một mục, **tám bước bật/tắt theo thứ tự cố định** (hiển thị rõ thứ tự): tách, cắt khoảng trắng, bỏ dòng trống, lọc (chứa/không chứa, chuỗi hoặc regex), loại trùng (giữ lần đầu / chỉ mục duy nhất / chỉ mục bị trùng), sắp xếp (A→Z, Z→A, tự nhiên, độ dài, đảo, ngẫu nhiên bằng `crypto.getRandomValues`), tiền tố/hậu tố/đánh số, nối.
+- So sánh có tuỳ chọn phân biệt hoa thường và bỏ dấu tiếng Việt; sắp xếp đúng thứ tự tiếng Việt (`Intl.Collator("vi")`).
+- **Regex lọc chạy trong Worker có timeout thật** (mẫu thảm hoạ bị dừng và báo lỗi, UI không treo); đầu vào lớn (≥ 200 000 ký tự) cũng xử lý ngoài luồng chính, giữ "Kết quả trước đó" trong lúc chờ.
+- Thống kê: số dòng trước/sau, số dòng bỏ (trống, lọc, trùng).
+
+**Acceptance Criteria:** thứ tự áp dụng đúng và cố định; `(a|a)*$` trên dòng dài hết hạn trong vài giây thay vì treo; 200 000 dòng không làm ô nhập mất phản hồi; chia sẻ liên kết chỉ mang công tắc và chế độ, không mang nội dung, chuỗi lọc, tiền tố, hậu tố.
+
+## 3.26. Time Zone Converter — P2 (N14, Lô 4) *(đề xuất 2026-12-17; thực thi theo yêu cầu "đưa vào thực thi luôn" của chủ dự án, UI chưa qua bước duyệt riêng, xem `docs/design/more-tools-spec.md`)*
+
+**Yêu cầu:**
+- Một thời điểm gốc (ô ngày giờ + múi giờ nguồn, nút "Bây giờ") so với tối đa 12 múi giờ đích; mỗi hàng có giờ, thứ/ngày, nhãn "+1 ngày/−1 ngày", độ lệch UTC (kể cả +5:30, +5:45), viết tắt thật (nếu có), ISO 8601 có offset.
+- **DST:** giờ nhập không tồn tại (mùa xuân) được dời và báo; giờ lặp (mùa thu) lấy lần đầu và báo; ghi chú khi ngày đó múi giờ đổi giờ.
+- **Thanh giờ làm việc** 09–18 mỗi múi giờ trên trục 24 giờ và khung họp chung (không xét cuối tuần/ngày lễ, ghi rõ trong hướng dẫn).
+- Danh sách múi giờ lưu `localStorage` (tuỳ chọn, không phải nội dung nhập); tái dùng `unix-timestamp/core/timestamp.ts`, không thêm thư viện ngày giờ.
+- Sao chép từng hàng ("Hà Nội 14:00 (UTC+7)") hoặc tất cả (văn bản kèm khung họp chung / ISO mỗi dòng).
+
+**Acceptance Criteria:** test ghim UTC cho New York/London/Sydney (xuân, thu, Nam bán cầu), Kolkata, Kathmandu, ngày 23 giờ; liên kết chia sẻ chỉ mang `tz` và `zones`, không mang ngày giờ.
+
+## 3.27. QR Code Generator — P3 (N11, Lô 4) *(đề xuất 2026-12-17; thực thi theo yêu cầu "đưa vào thực thi luôn" của chủ dự án, UI chưa qua bước duyệt riêng, xem `docs/design/more-tools-spec.md`)*
+
+**Yêu cầu:**
+- Bộ mã hoá **ISO/IEC 18004 tự cài đặt** (không thêm dependency, không dịch vụ ngoài): chế độ Số/Chữ-số/Byte UTF-8 tự chọn ngắn nhất, phiên bản 1–40 nhỏ nhất đủ chứa, mức sửa lỗi L/M/Q/H, Reed–Solomon, chọn mặt nạ theo penalty. Quá dung lượng thì báo tiếng Việt kèm mức tối đa.
+- Hiển thị SVG (một path), vùng yên lặng tuỳ chọn, màu tiền cảnh/nền (cảnh báo khi tương phản dưới 4:1 hoặc đảo màu); tải SVG/PNG (canvas cục bộ), sao chép SVG/ảnh.
+- Mẫu có cấu trúc: Văn bản, URL, Wi-Fi (escape `\ ; , : "`), Email, Điện thoại, Danh thiếp.
+- **Riêng tư:** mật khẩu Wi-Fi chỉ ở state; không vào bản nháp, liên kết chia sẻ, DOM ẩn hay storage; dòng "nội dung được mã hoá" che mật khẩu và không có nút sao chép cho Wi-Fi. Chia sẻ chỉ mang mức sửa lỗi và cỡ.
+
+**Acceptance Criteria:** khớp vector chuẩn (HELLO WORLD v1-M/Q, bảng format/version info, bảng dung lượng v1–40); round-trip 160 tổ hợp phiên bản × mức ở dung lượng tối đa; v40 mã hoá dưới 200 ms. **Chưa xác nhận bằng đầu đọc thật** (xem §12 và Plan D.12).
+
 ---
 
 # 4. Non-functional Requirements
@@ -690,7 +731,10 @@ Thực hiện theo *UI/UX Design Workflow* trong Design System §2: dùng skill 
 | N8 | **Number Base Converter** | Developer | Bin/Oct/Dec/Hex dùng BigInt; xem bit; tuỳ chọn đổi đơn vị byte | 3 |
 | N9 | **Password / Random String** | Generator | Độ dài, bộ ký tự, loại ký tự dễ nhầm, passphrase; ước lượng entropy; chỉ dùng `crypto.getRandomValues` | 3 |
 | N10 | SQL Formatter | Developer | Đã có trong §3.11 (P2); giữ nguyên | — |
-| N11 | Lorem ipsum, QR Code | Generator | Ý tưởng thấp ưu tiên | — |
+| N11 | Lorem ipsum, QR Code | Generator | QR Code đã làm (§3.27, 2026-12-17); Lorem ipsum vẫn là ý tưởng thấp ưu tiên | — |
+| N12 | **String Escape/Unescape** | Developer | §3.24: JSON, JS, HTML, URL, Unicode, SQL, CSV, Regex, hai chiều | 4 |
+| N13 | **List Utilities** | Writing | §3.25: tám bước xử lý danh sách, regex trong Worker | 4 |
+| N14 | **Time Zone Converter** | Time | §3.26: một thời điểm, nhiều múi giờ, DST, giờ làm việc chung | 4 |
 
 Lô 1 là giá trị cao, chi phí thấp; lô 2 nối với những gì đã có (JWT, JSON); lô 3 là phần còn lại.
 
