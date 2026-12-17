@@ -10,15 +10,15 @@ import {
 import { useT } from "../../i18n/useT";
 import { cn } from "../../lib/cn";
 import { isBusy, situationOf } from "./botEnv";
+import { clickLine, ordinaryLine, situationLine } from "./botLines";
+import { useWalker } from "./useWalker";
+import { LOOK } from "./walk";
 import { BotPortrait } from "./BotPortrait";
 import {
   BOT_PARTICLES,
   CLICK_MOODS,
   SPECIAL_MOVE,
-  WALK_SECONDS,
   botKey,
-  lineKeys,
-  moodKey,
   pickOne,
   type BotId,
   type Mood,
@@ -87,6 +87,7 @@ export function BotView({
   const timer = useRef(0);
   const counter = useRef(0);
   const root = useRef<HTMLDivElement>(null);
+  const flip = useRef<HTMLSpanElement>(null);
   const bubble = useRef<HTMLDivElement>(null);
 
   const hide = useCallback(() => {
@@ -130,6 +131,24 @@ export function BotView({
     talkingRef.current = talking;
   }, [talking]);
 
+  useWalker({
+    root,
+    flip,
+    look: LOOK[id]!,
+    enabled: animate && placement !== "parked",
+    loop: placement === "loop",
+    delay,
+    slot,
+    talking: talkingRef,
+    onDone,
+    onTired: () => {
+      if (talkingRef.current || isBusy(false)) return false;
+      setMood("sleepy");
+      speak(t("bot.pool.tired.1"), 6500);
+      return true;
+    },
+  });
+
   useEffect(() => {
     if (!chatter) return undefined;
     let timer = 0;
@@ -140,9 +159,9 @@ export function BotView({
         if (!talkingRef.current && !isBusy(now === "sad")) {
           if (now) {
             setMood(now);
-            speak(t(moodKey(id, now)), 5000);
+            speak(t(situationLine(id, now)), 5000);
           } else {
-            speak(t(pickOne(lineKeys(id))), 4500);
+            speak(t(ordinaryLine(id, window.location.pathname)), 4500);
           }
         }
         plan(false);
@@ -157,9 +176,9 @@ export function BotView({
     const id0 = window.setTimeout(() => {
       if (situation) {
         setMood(situation);
-        speak(t(moodKey(id, situation)), 5000);
+        speak(t(situationLine(id, situation)), 5000);
       } else {
-        speak(t(pickOne(lineKeys(id))), 4500);
+        speak(t(ordinaryLine(id, window.location.pathname)), 4500);
       }
     }, 2500);
     return () => window.clearTimeout(id0);
@@ -209,13 +228,11 @@ export function BotView({
       perform("react");
       burst(4);
     }
-    speak(Math.random() < 0.5 ? t(moodKey(id, next)) : t(pickOne(lineKeys(id))));
+    speak(t(clickLine(id, next, window.location.pathname)));
   };
 
   const name = t(botKey(id, "name"));
   const style = {
-    "--kb-dur": `${WALK_SECONDS[id]}s`,
-    "--kb-delay": `${delay}s`,
     "--kb-slot": slot,
   } as CSSProperties;
 
@@ -231,13 +248,10 @@ export function BotView({
         !animate && "kb-still",
       )}
       style={style}
-      onAnimationEnd={(event) => {
-        if (event.target === event.currentTarget && event.animationName === "kb-walk") onDone?.();
-      }}
     >
       <button type="button" className="kb-hit" aria-label={t("bot.label", { name })} onClick={poke}>
         <span key={move?.key ?? 0} className={cn("kb-fx block", move && `kb-fx-${move.name}`)}>
-          <span className="kb-flip">
+          <span ref={flip} className="kb-flip">
             <BotPortrait id={id} mood={mood} />
           </span>
         </span>

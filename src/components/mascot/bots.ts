@@ -23,9 +23,6 @@ export const FREQ_MS: Record<Exclude<BotFreq, "always" | "click">, readonly [num
   rare: [240_000, 360_000],
 };
 
-/** Seconds a bot needs to cross the window and come back. */
-export const WALK_SECONDS: Record<BotId, number> = { dog: 20, pig: 26, pup: 32, mochi: 23 };
-
 export const LINES_PER_BOT = 8;
 
 /** Little pictures thrown up when the bot is poked. */

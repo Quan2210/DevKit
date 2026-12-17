@@ -195,3 +195,17 @@ describe("BotLauncher", () => {
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("BotLauncher below the top bar", () => {
+  it("is pulled back under the top bar when it was saved higher up", () => {
+    const bar = document.createElement("header");
+    bar.dataset.region = "topnav";
+    bar.getBoundingClientRect = () => ({ bottom: 56 }) as DOMRect;
+    document.body.append(bar);
+    storage.write(STORAGE_KEYS.botLauncher, "12,9999");
+    render(<BotLauncher onOpen={() => {}} />);
+    const button = screen.getByRole("button", { name: "Cấu hình bot Kun" });
+    expect(parseInt(button.style.bottom, 10)).toBe(window.innerHeight - 56 - 56 - 4);
+    bar.remove();
+  });
+});
