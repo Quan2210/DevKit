@@ -7,58 +7,45 @@
   --kb-size: 4.25rem;
 }
 
-/* One element walks right then back left in one go; Mochi faces front, so it is never mirrored. */
+/* The bot is moved along the bottom edge by script (useWalker) at a changing pace. */
 .kb-bot {
   position: absolute;
   bottom: 0;
   left: 0;
   width: var(--kb-size);
-  animation: kb-walk var(--kb-dur, 22s) linear var(--kb-delay, 0s) 1 both;
   pointer-events: none;
 }
 .kb-bot.kb-parked {
-  animation: none;
   left: auto;
   /* Bottom right: the sidebar and its links stay free. */
   right: calc(0.75rem + var(--kb-slot, 0) * (var(--kb-size) + 0.25rem));
 }
-/* "Always": keep walking back and forth for as long as the page is open. */
-.kb-bot.kb-loop,
-.kb-loop .kb-flip {
-  animation-iteration-count: infinite;
-}
 .kb-flip {
   display: block;
-  animation: kb-face var(--kb-dur, 22s) linear var(--kb-delay, 0s) 1 both;
+  transition: transform 0.4s ease;
 }
-.kb-bot[data-bot="mochi"] .kb-flip,
-.kb-parked .kb-flip {
-  animation: none;
+/* Steps and bobbing follow the pace; while resting the legs stand still. */
+.kb-bot {
+  --kb-g: 1;
 }
-@keyframes kb-walk {
-  0% {
-    transform: translateX(0.5rem);
-  }
-  48%,
-  50% {
-    transform: translateX(calc(100vw - var(--kb-size) - 1rem));
-  }
-  100% {
-    transform: translateX(0.5rem);
-  }
+.kb-bot[data-gait="stroll"] {
+  --kb-g: 0.7;
 }
-@keyframes kb-face {
-  0%,
-  48% {
-    transform: scaleX(1);
-  }
-  50%,
-  98% {
-    transform: scaleX(-1);
-  }
-  100% {
-    transform: scaleX(1);
-  }
+.kb-bot[data-gait="brisk"] {
+  --kb-g: 1.6;
+}
+.kb-bot[data-gait="jog"] {
+  --kb-g: 2.4;
+}
+.kb-bot .kb-leg,
+.kb-bot .kb-bodybob {
+  animation-duration: calc(0.5s / var(--kb-g));
+}
+.kb-bot .kb-waddle {
+  animation-duration: calc(0.6s / var(--kb-g));
+}
+.kb-bot[data-gait="rest"] :is(.kb-leg, .kb-bodybob, .kb-waddle) {
+  animation-play-state: paused;
 }
 
 .kb-hit {

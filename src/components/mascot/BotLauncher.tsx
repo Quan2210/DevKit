@@ -1,5 +1,5 @@
 import type { KeyboardEvent, PointerEvent } from "react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useBotSettings } from "../../hooks/useBotSettings";
 import { parseString, useStoredValue } from "../../hooks/useStoredValue";
 import { useT } from "../../i18n/useT";
@@ -27,10 +27,15 @@ function parseSpot(raw: string): Spot {
     : HOME;
 }
 
+/** Keep the button inside the window and below the top bar, which would hide it. */
 function clamp(spot: Spot): Spot {
+  const bar = document.querySelector('[data-region="topnav"]')?.getBoundingClientRect().bottom ?? 0;
   return {
     right: Math.min(Math.max(0, spot.right), Math.max(0, window.innerWidth - SIZE)),
-    bottom: Math.min(Math.max(0, spot.bottom), Math.max(0, window.innerHeight - SIZE)),
+    bottom: Math.min(
+      Math.max(0, spot.bottom),
+      Math.max(0, window.innerHeight - SIZE - Math.max(0, bar) - 4),
+    ),
   };
 }
 
@@ -49,6 +54,13 @@ export function BotLauncher({ onOpen }: { onOpen: () => void }) {
   );
   const [live, setLive] = useState<Spot | null>(null);
   const drag = useRef<{ x: number; y: number; from: Spot; moved: boolean } | null>(null);
+  // The window can shrink after the button was placed: place it again inside.
+  const [, resized] = useState(0);
+  useEffect(() => {
+    const onResize = () => resized((n) => n + 1);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
   const spot = clamp(live ?? parseSpot(saved));
 
   const commit = (next: Spot) => {
