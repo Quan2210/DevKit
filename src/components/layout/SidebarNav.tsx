@@ -49,12 +49,12 @@ export function SidebarNav({
   const foldable = !collapsed && query.trim() === "";
 
   return (
-    <nav aria-label={t("nav.main")} className="flex flex-col gap-2 px-2 pb-3">
+    <nav aria-label={t("nav.main")} className="flex flex-col px-2 pb-4">
       <NavLink
         to="/"
         onClick={onNavigate}
         title={t("app.name")}
-        className="sticky top-0 z-10 -mx-2 flex min-h-12 items-center gap-2.5 border-b border-border bg-region-nav px-4 text-base font-semibold"
+        className="sticky top-0 z-10 -mx-2 mb-1 flex min-h-12 items-center gap-2.5 border-b border-border bg-region-nav px-4 text-base font-semibold"
       >
         <span
           aria-hidden
@@ -94,7 +94,11 @@ export function SidebarNav({
           return (
             <div
               key={group.id}
-              className="border-t border-border pt-2 first-of-type:border-t-0 first-of-type:pt-0"
+              // Groups are told apart by space, not by lines or boxes.
+              className={cn(
+                "mt-4.5 first-of-type:mt-2",
+                collapsed && "mt-2.5 border-t border-border pt-2.5",
+              )}
             >
               {collapsed ? (
                 <p className="sr-only">{t(group.labelKey)}</p>
@@ -104,19 +108,19 @@ export function SidebarNav({
                   aria-expanded={!isFolded}
                   aria-controls={listId}
                   onClick={() => toggleGroup(group.id)}
-                  className="mb-1 flex min-h-11 w-full items-center gap-1 rounded-md bg-surface-muted px-2 text-left text-xs font-semibold tracking-wide text-text uppercase hover:bg-border sm:min-h-8"
+                  className="flex min-h-11 w-full items-center gap-1 rounded-md px-2 text-left text-[11.5px] font-semibold tracking-[0.08em] text-text-muted uppercase hover:text-text sm:min-h-7"
                 >
                   <ChevronDown
                     aria-hidden
-                    className={cn("size-4 shrink-0 transition-transform", isFolded && "-rotate-90")}
+                    className={cn(
+                      "size-3.5 shrink-0 transition-transform",
+                      isFolded && "-rotate-90",
+                    )}
                   />
                   <span className="flex-1">{t(group.labelKey)}</span>
-                  <span aria-hidden className="text-xs font-normal tabular-nums">
-                    {group.tools.length}
-                  </span>
                 </button>
               ) : (
-                <p className="mb-1 rounded-md bg-surface-muted px-2 py-1.5 text-xs font-semibold tracking-wide text-text uppercase">
+                <p className="px-2 py-1 text-[11.5px] font-semibold tracking-[0.08em] text-text-muted uppercase">
                   {t(group.labelKey)}
                 </p>
               )}
@@ -124,7 +128,7 @@ export function SidebarNav({
                 id={listId}
                 hidden={isFolded}
                 // Children sit one step in from their group, on a guide line, so the levels read at a glance.
-                className={cn("space-y-px", !collapsed && "ml-4 border-l border-border pl-1.5")}
+                className={cn("mt-0.5 space-y-px", !collapsed && "ml-3.5 border-l border-border")}
               >
                 {group.tools.map((tool) => (
                   <li key={tool.id}>
@@ -134,9 +138,10 @@ export function SidebarNav({
                       title={t(tool.titleKey)}
                       className={({ isActive }) =>
                         cn(
-                          "flex min-h-11 items-center gap-2 rounded-md px-2 text-sm sm:min-h-8",
+                          "relative flex min-h-11 items-center gap-2.5 px-3 text-[13.5px] sm:min-h-[34px]",
+                          collapsed ? "-ml-px rounded-md px-2" : "-ml-px rounded-r-md",
                           isActive
-                            ? "bg-surface-muted font-medium text-primary"
+                            ? "bg-primary/10 font-semibold text-primary before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-primary"
                             : "hover:bg-surface-muted",
                         )
                       }
