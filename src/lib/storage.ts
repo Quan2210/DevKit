@@ -1,9 +1,14 @@
-/** Every key is versioned and prefixed; only `mdDraft` ever holds user-entered content (the `html*` keys are display preferences) (`appearance` holds the chosen frame colours). */
+/**
+ * Every key is versioned and prefixed. User-entered content is stored only by `mdDraft` and the
+ * per-tool keys under `DRAFT_KEY_PREFIX`, and only when the user turned drafts on (the `html*` keys are
+ * display preferences; `appearance` holds the chosen frame colours; `recentTools` holds tool ids only).
+ */
 export const STORAGE_KEYS = {
   theme: "devkit:v1:theme",
   appearance: "devkit:v1:appearance",
   recentColors: "devkit:v1:recent-colors",
   sidebarExpanded: "devkit:v1:sidebar-expanded",
+  sidebarCollapsedGroups: "devkit:v1:sidebar-collapsed-groups",
   mdView: "devkit:v1:md-view",
   mdDocWidth: "devkit:v1:md-doc-width",
   mdBannerDismissed: "devkit:v1:md-banner-dismissed",
@@ -12,9 +17,22 @@ export const STORAGE_KEYS = {
   htmlView: "devkit:v1:html-view",
   htmlDevice: "devkit:v1:html-device",
   htmlStacked: "devkit:v1:html-stacked",
+  recentTools: "devkit:v1:recent-tools",
+  draftEnabled: "devkit:v1:draft-enabled",
+  botEnabled: "devkit:v1:bot-enabled",
+  botSelected: "devkit:v1:bot-selected",
+  botMode: "devkit:v1:bot-mode",
+  botFreq: "devkit:v1:bot-freq",
+  botAnim: "devkit:v1:bot-anim",
+  botContext: "devkit:v1:bot-context",
+  botLauncher: "devkit:v1:bot-launcher",
 } as const;
 
-export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
+/** Per-tool draft text lives under this prefix (see lib/drafts.ts). */
+export const DRAFT_KEY_PREFIX = "devkit:v1:draft:";
+
+export type StorageKey =
+  (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS] | `devkit:v1:draft:${string}`;
 
 export interface SafeStorage {
   /** True when values survive a reload (the real backend worked on the last write). */
