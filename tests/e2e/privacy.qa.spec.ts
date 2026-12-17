@@ -59,8 +59,13 @@ test.describe("privacy: no off-origin requests and no stored user input", () => 
     await ready(page);
     await typeCm(page, `{"${MARK}":[1,2,3]}`);
     await page.getByRole("button", { name: "Transform sang ô phải" }).click();
-    await page.getByRole("button", { name: "Copy sang ô phải" }).click();
-    await page.getByRole("button", { name: /^Copy/ }).first().click();
+    await page.getByRole("button", { name: "Sao chép sang ô phải" }).click();
+    await page
+      .getByRole("button", { name: /^Sao chép/ })
+      .first()
+      .click();
+    // The open Copy menu would sit over the toolbar buttons that now carry labels.
+    await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Xóa" }).first().click();
 
     await page.goto("tools/xml-formatter/");
@@ -80,7 +85,7 @@ test.describe("privacy: no off-origin requests and no stored user input", () => 
     await page.goto("tools/uuid-generator/");
     await ready(page);
     await page.getByRole("button", { name: "Tạo UUID" }).click();
-    await page.getByRole("button", { name: "Copy tất cả" }).click();
+    await page.getByRole("button", { name: "Sao chép tất cả" }).click();
 
     const storage = JSON.stringify(await dumpStorage(page));
     expect(storage).not.toContain(MARK);
@@ -138,8 +143,8 @@ test.describe("privacy: no off-origin requests and no stored user input", () => 
     await expect(page.getByText("Ảnh bị chặn").first()).toBeVisible();
 
     // Copy/Download paths
-    await page.getByRole("button", { name: "Copy" }).first().click();
-    await page.getByRole("menuitem", { name: "Copy HTML" }).click();
+    await page.getByRole("button", { name: "Sao chép" }).first().click();
+    await page.getByRole("menuitem", { name: "Sao chép HTML" }).click();
     const clip = await page.evaluate(() => navigator.clipboard.readText());
     expect(clip).toContain(MARK);
     expect(clip).not.toContain("img.qa.test");

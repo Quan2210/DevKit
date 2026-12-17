@@ -170,12 +170,22 @@ export function runQuery(
   }
 }
 
-/** The result as formatted JSON text, for the preview, Apply and Transform. */
+export interface QueryTextOutput {
+  text: string;
+  count: number;
+  total: number;
+  base: Path;
+}
+
+/**
+ * The result as formatted JSON text, for the preview, Apply and Transform. Synchronous: patterns with
+ * a regex should go through `queryTextAsync` (queryRunner.ts), which runs this in a worker with a timeout.
+ */
 export function queryText(
   text: string,
   spec: QuerySpec,
   indent: JsonIndent,
-): Result<{ text: string; count: number; total: number; base: Path }, ToolError> {
+): Result<QueryTextOutput, ToolError> {
   const parsed = parseJson(text);
   if (!parsed.ok) return parsed;
   const result = runQuery(parsed.value, spec);

@@ -7,7 +7,10 @@ import { diffJson, treeMarks } from "./core/diff";
 import { formatJson, minifyJson, parseJson } from "./core/json";
 import { applyEdit, isLossy, parseEditedValue } from "./core/edit";
 import { formatPath, offsetOfPath, parsePath, pathAtOffset } from "./core/path";
+import type { ExtraNoticeTools } from "../data-tools/types";
+import { JsonExtras, analyzeExtras } from "./JsonExtras";
 import { queryText } from "./core/query";
+import { mayUseRegex, queryTextAsync } from "./core/queryRunner";
 
 const adapter: DataAdapter = {
   language: "json",
@@ -32,7 +35,12 @@ const adapter: DataAdapter = {
     formatPath,
     parsePath,
     edit: { apply: applyEdit, parseValue: parseEditedValue, isLossy },
-    query: { run: queryText, formatPath },
+    query: {
+      run: queryText,
+      formatPath,
+      runAsync: queryTextAsync,
+      needsAsync: mayUseRegex,
+    },
     accept: ".json,.txt,application/json,text/plain",
     maxBytes: 25 * 1024 * 1024,
     saveAs: {
@@ -55,5 +63,23 @@ export function JsonFormatter() {
     }),
     [t],
   );
-  return <DualPaneTool tool={getTool("json")} adapter={adapter} labels={labels} />;
+  return (
+    <DualPaneTool
+      tool={getTool("json")}
+      adapter={adapter}
+      labels={labels}
+      // `tools.setText` is supplied by DualPaneTool; until it is, the repair is not offered.
+      extraNotice={(texts, tools?: ExtraNoticeTools) => {
+        // Null while there is nothing to offer, so the notice area keeps no empty row.
+        const { parsed, repair } = analyzeExtras(texts.left, tools !== undefined);
+        if (!repair && !parsed?.ok) return null;
+        return (
+          <JsonExtras
+            text={texts.left}
+            onReplace={tools ? (next) => tools.setText("left", next) : undefined}
+          />
+        );
+      }}
+    />
+  );
 }

@@ -12,14 +12,18 @@ import { getTool } from "../../../registry/tools.meta";
 import {
   HARMONY_MODES,
   HARMONY_RANGE,
+  SHADE_EXPORT_FORMATS,
   clampCount,
+  exportShades,
   generateHarmony,
+  generateShades,
   hslToRgb,
   opaque,
   toCssVariables,
   toHex,
   type Color,
   type HarmonyMode,
+  type ShadeExportFormat,
 } from "../shared/color-core";
 import { ColorField } from "../shared/ColorField";
 import { NumberField } from "../shared/NumberField";
@@ -41,6 +45,8 @@ export function ColorPalette() {
   const [mode, setMode] = useState<HarmonyMode>("analogous");
   const [requested, setRequested] = useState(5);
   const [prefix, setPrefix] = useState("color");
+  const [shadeName, setShadeName] = useState("primary");
+  const [format, setFormat] = useState<ShadeExportFormat>("tailwind");
 
   const range = HARMONY_RANGE[mode];
   const count = clampCount(mode, requested);
@@ -48,6 +54,8 @@ export function ColorPalette() {
   const colors = palette.map((entry) => entry.color);
   const css = toCssVariables(colors, prefix);
   const all = colors.map(toHex).join("\n");
+  const shades = useMemo(() => generateShades(base), [base]);
+  const exported = exportShades(shades, shadeName, format);
 
   return (
     <ToolShell
@@ -123,6 +131,69 @@ export function ColorPalette() {
               </li>
             ))}
           </ul>
+        </Panel>
+
+        <Panel title={t("palette.shades")}>
+          <ul
+            aria-label={t("palette.shadesLabel")}
+            className="grid grid-cols-5 gap-2 p-4 sm:grid-cols-10"
+          >
+            {shades.map((shade) => (
+              <li key={shade.step} className="min-w-0 space-y-1">
+                <Swatch
+                  color={shade.color}
+                  className="h-14 w-full"
+                  label={t("palette.shadeSwatch", { step: shade.step, value: toHex(shade.color) })}
+                />
+                <p className="text-xs font-medium tabular-nums">
+                  {shade.step}
+                  {shade.isBase ? (
+                    <span className="ml-1 font-normal text-text-muted">
+                      {t("palette.shadeBase")}
+                    </span>
+                  ) : null}
+                </p>
+                <p className="truncate font-mono text-xs text-text-muted">{toHex(shade.color)}</p>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+
+        <Panel
+          title={t("palette.exportTitle")}
+          actions={<CopyButton text={exported} label={t("palette.copyExport")} />}
+        >
+          <div className="space-y-3 p-3">
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="w-48">
+                <Input
+                  label={t("palette.shadeName")}
+                  value={shadeName}
+                  spellCheck={false}
+                  onChange={(event) => setShadeName(event.target.value)}
+                />
+              </div>
+              <Segmented<ShadeExportFormat>
+                label={t("palette.exportFormat")}
+                value={format}
+                onChange={setFormat}
+                options={SHADE_EXPORT_FORMATS.map((value) => ({
+                  value,
+                  label: t(`palette.fmt.${value}`),
+                }))}
+              />
+            </div>
+            {/* A scrollable region must be reachable by keyboard (axe: scrollable-region-focusable). */}
+            <pre
+              role="region"
+              // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+              tabIndex={0}
+              aria-label={t("palette.exportLabel")}
+              className="max-h-72 overflow-auto rounded-md bg-surface-muted p-3 font-mono text-sm"
+            >
+              {exported}
+            </pre>
+          </div>
         </Panel>
 
         <Panel

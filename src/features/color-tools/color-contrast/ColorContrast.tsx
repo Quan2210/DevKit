@@ -1,7 +1,8 @@
-import { Check, X } from "lucide-react";
+import { ArrowLeftRight, Check, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "../../../components/common/Button";
 import { CopyButton } from "../../../components/common/CopyButton";
+import { IconButton } from "../../../components/common/IconButton";
 import { Notice } from "../../../components/common/Notice";
 import { Panel } from "../../../components/common/Panel";
 import { Segmented } from "../../../components/common/Segmented";
@@ -12,6 +13,7 @@ import { cn } from "../../../lib/cn";
 import { getTool } from "../../../registry/tools.meta";
 import {
   THRESHOLDS,
+  UI_COMPONENT_RATIO,
   checkContrast,
   contrastRatio,
   formatRatio,
@@ -95,8 +97,14 @@ export function ColorContrast() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title={t("contrast.previewLabel")}>
           <div className="space-y-4 p-4">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid items-end gap-4 sm:grid-cols-[1fr_auto_1fr]">
               <ColorField label={t("contrast.fg")} value={foreground} onChange={setForeground} />
+              <IconButton
+                label={t("contrast.swapInline")}
+                icon={<ArrowLeftRight aria-hidden className="size-4" />}
+                onClick={swap}
+                className="justify-self-center"
+              />
               <ColorField label={t("contrast.bg")} value={background} onChange={setBackground} />
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -177,6 +185,26 @@ export function ColorContrast() {
                 ))}
               </tbody>
             </table>
+            <p className="flex flex-wrap items-center gap-x-2 text-sm">
+              <span className="font-medium">{t("contrast.uiRow")}</span>
+              <span className="text-text-muted tabular-nums">
+                {`(${formatRatio(UI_COMPONENT_RATIO)} : 1)`}
+              </span>
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 font-medium",
+                  result.ratio >= UI_COMPONENT_RATIO ? "text-success-fg" : "text-danger",
+                )}
+                data-testid="ui-verdict"
+              >
+                {result.ratio >= UI_COMPONENT_RATIO ? (
+                  <Check aria-hidden className="size-4" />
+                ) : (
+                  <X aria-hidden className="size-4" />
+                )}
+                {result.ratio >= UI_COMPONENT_RATIO ? t("contrast.uiPass") : t("contrast.uiFail")}
+              </span>
+            </p>
 
             <div className="space-y-2 border-t border-border pt-4">
               <h3 className="text-sm font-semibold">{t("contrast.suggestTitle")}</h3>

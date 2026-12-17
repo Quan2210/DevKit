@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { routableTools, toolPath } from "../../src/registry/tools.meta";
+import { listedTools, routableTools, toolPath } from "../../src/registry/tools.meta";
 
 const ROOT = join(process.cwd(), "stage");
 const paths = ["", ...routableTools().map((tool) => toolPath(tool).slice(1) + "/")];
@@ -178,13 +178,14 @@ test.describe("SEO on the built output (fetched without JavaScript)", () => {
     }
   });
 
-  test("sitemap lists exactly the 13 public URLs, robots points at it, 404 is not indexed", async ({
+  test("sitemap lists exactly the home page and every listed tool, robots points at it, 404 is not indexed", async ({
     request,
   }) => {
     const sitemap = await (await request.get("sitemap.xml")).text();
     const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-    expect(locs).toHaveLength(13);
-    expect(new Set(locs).size).toBe(13);
+    const expected = 1 + listedTools().length;
+    expect(locs).toHaveLength(expected);
+    expect(new Set(locs).size).toBe(expected);
     expect(locs.some((l) => l!.includes("404"))).toBe(false);
     const robots = await (await request.get("robots.txt")).text();
     expect(robots).toContain("Sitemap: https://quan2210.github.io/DevKit/sitemap.xml");

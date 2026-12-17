@@ -29,6 +29,7 @@ import { CodeEditor, type CodeEditorHandle } from "../../components/editors/Code
 import { SplitWorkspace } from "../../components/layout/SplitWorkspace";
 import { ToolShell } from "../../components/layout/ToolShell";
 import { useDebounced } from "../../hooks/useDebounced";
+import { useDraft } from "../../hooks/useDraft";
 import { useIsClient } from "../../hooks/useIsClient";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { parseBoolean, useStoredValue } from "../../hooks/useStoredValue";
@@ -40,7 +41,7 @@ import { downloadText } from "../../lib/io/download";
 import { readTextFile } from "../../lib/io/readText";
 import { STORAGE_KEYS } from "../../lib/storage";
 import { getTool } from "../../registry/tools.meta";
-import { hasScript } from "./core/frame";
+import { countExternalResources, hasScript } from "./core/frame";
 import { DEVICE_WIDTH, HtmlFrame, type Device } from "./HtmlFrame";
 
 type View = "edit" | "split" | "preview";
@@ -78,6 +79,8 @@ export function HtmlPreview() {
   const editor = useRef<CodeEditorHandle>(null);
   const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
+  useDraft("html-preview", input, setInput);
+
   const large = input.length > LIVE_LIMIT;
   const debounced = useDebounced(input, 400);
   const source = large ? manual : debounced;
@@ -87,6 +90,9 @@ export function HtmlPreview() {
   const showEditor = effectiveView !== "preview";
   const verticalSplit = stacked && wide;
   const lines = input === "" ? 0 : input.split("\n").length;
+  // On a phone the pane is the device: the size buttons are hidden and the page fills the screen.
+  const frameDevice: Device = narrow ? "mobile" : device;
+  const blockedExternal = allowExternal ? 0 : countExternalResources(source);
 
   const flashMessage = (message: string) => {
     setFlash(message);
@@ -158,17 +164,19 @@ export function HtmlPreview() {
         onChange={setView}
         options={viewOptions}
       />
-      <Segmented<Device>
-        label={t("html.deviceLabel")}
-        iconOnly
-        value={device}
-        onChange={(next) => {
-          setDevice(next);
-          const px = DEVICE_WIDTH[next];
-          flashMessage(px ? t("html.width", { px }) : t("html.widthFit"));
-        }}
-        options={deviceOptions}
-      />
+      {narrow ? null : (
+        <Segmented<Device>
+          label={t("html.deviceLabel")}
+          iconOnly
+          value={device}
+          onChange={(next) => {
+            setDevice(next);
+            const px = DEVICE_WIDTH[next];
+            flashMessage(px ? t("html.width", { px }) : t("html.widthDesktop"));
+          }}
+          options={deviceOptions}
+        />
+      )}
       {wide ? (
         <Checkbox
           label={t("html.stacked")}
@@ -205,6 +213,9 @@ export function HtmlPreview() {
       {fileError ? <ErrorBanner title={fileError} /> : null}
       {hasScript(input) && showPreview ? (
         <Notice tone="info">{t("html.scriptNotice")}</Notice>
+      ) : null}
+      {blockedExternal > 0 && showPreview ? (
+        <Notice tone="info">{t("html.externalBlocked", { count: blockedExternal })}</Notice>
       ) : null}
       {large ? (
         <Notice tone="warning">
@@ -320,7 +331,7 @@ export function HtmlPreview() {
     >
       <HtmlFrame
         html={source}
-        device={device}
+        device={frameDevice}
         allowExternal={allowExternal}
         busy={!large && source !== input}
         empty={
@@ -346,7 +357,7 @@ export function HtmlPreview() {
       return <SplitWorkspace left={editorPanel} right={previewPanel} />;
     }
     return (
-      <div className="h-[70dvh] lg:h-full lg:min-h-[24rem] [&>section]:h-full">
+      <div className="h-[70dvh] min-w-0 lg:h-full lg:min-h-[24rem] [&>section]:h-full">
         {showEditor ? editorPanel : previewPanel}
       </div>
     );

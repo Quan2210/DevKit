@@ -146,7 +146,7 @@ describe("Color Palette", () => {
     renderTool(<ColorPalette />);
     const css = () => screen.getByLabelText("CSS Variables của bảng màu").textContent!;
     expect(css()).toContain(":root {");
-    expect(css()).toContain("--color-1: #4F46E5;");
+    expect(css()).toContain(": #4F46E5;");
     typeInto("Tiền tố biến CSS", "My Brand");
     expect(css()).toContain("--my-brand-5:");
   });
@@ -236,9 +236,9 @@ describe("Color Contrast", () => {
       configurable: true,
     });
     renderTool(<ColorContrast />);
-    await user.click(screen.getByRole("button", { name: "Copy màu chữ" }));
+    await user.click(screen.getByRole("button", { name: "Sao chép màu chữ" }));
     expect(write).toHaveBeenCalledWith("#0F172A");
-    await user.click(screen.getByRole("button", { name: "Copy màu nền" }));
+    await user.click(screen.getByRole("button", { name: "Sao chép màu nền" }));
     expect(write).toHaveBeenCalledWith("#F8FAFC");
   });
 });
@@ -331,7 +331,7 @@ describe("CSS Gradient", () => {
       configurable: true,
     });
     renderTool(<CssGradient />);
-    await user.click(screen.getByRole("button", { name: "Copy CSS" }));
+    await user.click(screen.getByRole("button", { name: "Sao chép CSS" }));
     expect(write).toHaveBeenCalledWith(css());
   });
 

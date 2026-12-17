@@ -1,6 +1,7 @@
 import { DEFAULT_LOCALE, translate, type MessageKey } from "../../../../i18n";
 import { fail, ok, type Result } from "../../../../lib/result";
 import { hslToRgb } from "./convert";
+import { colorFromName } from "./names";
 import type { Color } from "./types";
 
 const t = (key: MessageKey): string => translate(DEFAULT_LOCALE, key);
@@ -71,8 +72,8 @@ function parseFunction(name: string, body: string): Result<Color> {
 }
 
 /**
- * Parses HEX (3, 4, 6 or 8 digits, `#` optional) and `rgb()/rgba()/hsl()/hsla()` in both the comma and
- * the space syntax. Out-of-range values are rejected, not clamped, so a typo is never silently changed.
+ * Parses HEX (3, 4, 6 or 8 digits, `#` optional), `rgb()/rgba()/hsl()/hsla()` in both the comma and
+ * the space syntax, and the CSS color names (`tomato`, `RebeccaPurple`, `transparent`). Out-of-range values are rejected, not clamped, so a typo is never silently changed.
  */
 export function parseColor(input: string): Result<Color> {
   const text = input.trim();
@@ -81,5 +82,7 @@ export function parseColor(input: string): Result<Color> {
   if (hex) return ok(parseHex(hex[1]!));
   const call = FUNCTION.exec(text);
   if (call) return parseFunction(call[1]!.toLowerCase(), call[2]!);
+  const named = colorFromName(text);
+  if (named) return ok(named);
   return invalid();
 }

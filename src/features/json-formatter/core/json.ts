@@ -1,4 +1,5 @@
 import { DEFAULT_LOCALE, translate, type MessageKey, type MessageParams } from "../../../i18n";
+import { localizeJsonError } from "../../../lib/engineError";
 import { fail, ok, type Result, type ToolError } from "../../../lib/result";
 
 export type JsonIndent = 2 | 4;
@@ -160,7 +161,7 @@ export function parseJson(text: string): Result<unknown, ToolError> {
     return fail({
       kind: "validation",
       message: t("json.invalid"),
-      detail,
+      detail: localizeJsonError(detail),
       position: positionOf(text, detail),
     });
   }

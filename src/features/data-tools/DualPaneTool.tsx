@@ -9,11 +9,14 @@ import type { CodeEditorHandle } from "../../components/editors/CodeEditor";
 import { SplitAction, SplitButton, SplitWorkspace } from "../../components/layout/SplitWorkspace";
 import { ToolShell } from "../../components/layout/ToolShell";
 import { useDebounced } from "../../hooks/useDebounced";
+import { useDraft } from "../../hooks/useDraft";
 import { useHotkeys } from "../../hooks/useHotkeys";
 import { getGuide } from "../../i18n";
 import { formatNumber } from "../../i18n/format";
 import { useT } from "../../i18n/useT";
+import { isDraftTool } from "../../lib/drafts";
 import type { ToolError } from "../../lib/result";
+import { MOD_ENTER_ARIA, MOD_ENTER_LABEL } from "../../lib/shortcuts";
 import type { ToolMeta } from "../../registry/tools.meta";
 import { DataPane, type DataPaneHandle } from "./DataPane";
 import {
@@ -22,6 +25,7 @@ import {
   isQueryActive,
   type DataAdapter,
   type DataLabels,
+  type ExtraNoticeTools,
   type PaneState,
   type Side,
 } from "./types";
@@ -45,7 +49,7 @@ export interface DualPaneToolProps {
   adapter: DataAdapter;
   labels: DataLabels;
   /** Extra notices below the error banner (for example XML encoding). */
-  extraNotice?: (texts: Record<Side, string>) => ReactNode;
+  extraNotice?: (texts: Record<Side, string>, tools?: ExtraNoticeTools) => ReactNode;
 }
 
 export function DualPaneTool({ tool, adapter, labels, extraNotice }: DualPaneToolProps) {
@@ -74,6 +78,9 @@ export function DualPaneTool({ tool, adapter, labels, extraNotice }: DualPaneToo
       current[side].text === text ? current : { ...current, [side]: { ...current[side], text } },
     );
   };
+
+  // Opt-in draft (allow-listed tools only): the input pane's text.
+  useDraft(isDraftTool(tool.id) ? tool.id : null, panes.left.text, (text) => setText("left", text));
 
   const leftDebounced = useDebounced(panes.left.text, 250);
   const rightDebounced = useDebounced(panes.right.text, 250);
@@ -186,6 +193,7 @@ export function DualPaneTool({ tool, adapter, labels, extraNotice }: DualPaneToo
       patch={(change) => patch(side, change)}
       setText={(text) => setText(side, text)}
       analysis={analyses[side]}
+      flagged={problem?.side === side}
       diff={compare && diff ? diff[side] : undefined}
       editorRef={editors[side]}
       handleRef={handles[side]}
@@ -207,11 +215,14 @@ export function DualPaneTool({ tool, adapter, labels, extraNotice }: DualPaneToo
       },
     );
     const from: Side = side === "right" ? "left" : "right";
+    // Ctrl/Cmd+Enter formats into the right pane, so only that button advertises it.
+    const hasShortcut = kind === "format" && side === "right";
     return (
       <Button
         key={side}
         aria-label={label}
-        title={label}
+        title={hasShortcut ? t("shortcut.hint", { label, keys: MOD_ENTER_LABEL }) : label}
+        aria-keyshortcuts={hasShortcut ? MOD_ENTER_ARIA : undefined}
         className="min-w-10 px-2"
         variant={kind === "format" ? "primary" : "secondary"}
         disabled={kind === "format" && BLANK(panes[from].text)}
@@ -228,7 +239,7 @@ export function DualPaneTool({ tool, adapter, labels, extraNotice }: DualPaneToo
   };
 
   const position = problem?.error.position;
-  const extra = extraNotice?.({ left: panes.left.text, right: panes.right.text });
+  const extra = extraNotice?.({ left: panes.left.text, right: panes.right.text }, { setText });
 
   return (
     <ToolShell

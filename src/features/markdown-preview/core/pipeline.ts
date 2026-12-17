@@ -13,6 +13,7 @@ import {
   rehypeNormalizeSchemes,
   rehypeTaskLabels,
   remarkCountRawHtml,
+  remarkEmojiMath,
   type HeadingEntry,
 } from "./plugins";
 import { sanitizeSchema } from "./sanitize-schema";
@@ -48,6 +49,7 @@ export async function renderMarkdown(
     .use(remarkParse)
     .use(remarkGfm)
     .use(remarkCountRawHtml, counts)
+    .use(remarkEmojiMath)
     // remark-rehype prefixes footnote ids and the `#` links that point to them with `user-content-`;
     // the sanitizer must not add a second prefix to the ids only (see sanitize-schema.ts).
     .use(remarkRehype, {

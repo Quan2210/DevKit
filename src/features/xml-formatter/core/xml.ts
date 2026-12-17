@@ -1,4 +1,5 @@
 import { DEFAULT_LOCALE, translate, type MessageKey, type MessageParams } from "../../../i18n";
+import { localizeXmlError } from "../../../lib/engineError";
 import { fail, ok, type Result, type ToolError } from "../../../lib/result";
 
 export type XmlIndent = 2 | 4;
@@ -63,6 +64,11 @@ function engineDetail(message: string): string | undefined {
   return specific ? specific.slice(0, 300) : undefined;
 }
 
+const localizeXmlDetail = (message: string): string | undefined => {
+  const raw = engineDetail(message);
+  return raw === undefined ? undefined : localizeXmlError(raw);
+};
+
 /** Parses with the browser's XML parser and normalises its error into a `ToolError`. */
 export function validateXml(text: string, parser: XmlParser): Result<XmlDocument> {
   if (text.trim() === "") return fail({ kind: "validation", message: t("xml.empty") });
@@ -75,7 +81,7 @@ export function validateXml(text: string, parser: XmlParser): Result<XmlDocument
     return fail({
       kind: "validation",
       message: t("xml.invalid"),
-      detail: engineDetail(message),
+      detail: localizeXmlDetail(message),
       position: extractXmlPosition(message),
     });
   }
@@ -87,7 +93,7 @@ export function validateXml(text: string, parser: XmlParser): Result<XmlDocument
     return fail({
       kind: "validation",
       message: t("xml.invalid"),
-      detail: engineDetail(message),
+      detail: localizeXmlDetail(message),
       position: extractXmlPosition(message),
     });
   }
@@ -220,13 +226,15 @@ function verbatim(node: XmlNode): string {
   return node.start + node.children.map(verbatim).join("") + node.end;
 }
 
-/** True when the children are only elements, comments, PIs and indentation. */
+/**
+ * True when the children are only elements, comments, PIs and indentation. A CDATA section next to
+ * sibling elements counts as a line of its own (C1: `<name>..</name><![CDATA[..]]><!-- c -->`); an
+ * element that holds only CDATA is text and stays as written.
+ */
 function isElementOnly(children: XmlNode[]): boolean {
-  const hasStructure = children.some((child) => child.type !== "text");
-  return (
-    hasStructure &&
-    children.every((child) => child.type !== "cdata" && (child.type !== "text" || isBlank(child)))
-  );
+  if (!children.every((child) => child.type !== "text" || isBlank(child))) return false;
+  const hasCdata = children.some((child) => child.type === "cdata");
+  return children.some((child) => (hasCdata ? child.type === "element" : child.type !== "text"));
 }
 
 function render(node: XmlNode, depth: number, preserve: boolean, unit: string): string {
@@ -267,12 +275,10 @@ function signature(node: Node, preserve: boolean, out: string[]): void {
       const keep = space === null ? preserve : space === "preserve";
       out.push(`<${element.tagName} ${attributes}>`);
       const children = [...element.childNodes];
+      const hasCdata = children.some((child) => child.nodeType === 4);
       const onlyStructure =
-        children.some((child) => child.nodeType !== 3) &&
-        children.every(
-          (child) =>
-            child.nodeType !== 4 && (child.nodeType !== 3 || XML_BLANK.test(child.nodeValue ?? "")),
-        );
+        children.every((child) => child.nodeType !== 3 || XML_BLANK.test(child.nodeValue ?? "")) &&
+        children.some((child) => (hasCdata ? child.nodeType === 1 : child.nodeType !== 3));
       for (const child of children) {
         if (!keep && onlyStructure && child.nodeType === 3) continue;
         signature(child, keep, out);

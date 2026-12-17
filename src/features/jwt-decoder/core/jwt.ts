@@ -10,8 +10,12 @@ export type JwtPart = "header" | "payload";
 export interface DecodedJwt {
   header: Record<string, unknown>;
   payload: Record<string, unknown>;
-  /** Raw third segment, shown as-is. It is never verified. */
+  /** Raw third segment, shown as-is. */
   signature: string;
+  /** The three raw segments as typed, for colouring and per-segment copy. */
+  segments: [string, string, string];
+  /** `header.payload` exactly as typed: this is what the signature covers. */
+  signingInput: string;
   headerJson: string;
   payloadJson: string;
 }
@@ -52,9 +56,13 @@ function pretty(value: unknown, original: string): string {
   }
 }
 
-/** Decode a compact JWT (three dot-separated parts). Decoding only: the signature is not checked. */
+/** Decode a compact JWT (three dot-separated parts). Decoding only: see verify.ts for the signature. */
 export function decodeJwt(token: string): Result<DecodedJwt, ToolError> {
-  const parts = token.trim().split(".");
+  // A token copied from an Authorization header carries its scheme; it is not part of the token.
+  const parts = token
+    .trim()
+    .replace(/^bearer\s+/i, "")
+    .split(".");
   if (parts.length !== 3) return failure("jwt.invalidParts");
 
   const header = decodePart(parts[0]!, "header");
@@ -66,6 +74,8 @@ export function decodeJwt(token: string): Result<DecodedJwt, ToolError> {
     header: header.value.value,
     payload: payload.value.value,
     signature: parts[2]!,
+    segments: [parts[0]!, parts[1]!, parts[2]!],
+    signingInput: `${parts[0]}.${parts[1]}`,
     headerJson: pretty(header.value.value, header.value.text),
     payloadJson: pretty(payload.value.value, payload.value.text),
   });

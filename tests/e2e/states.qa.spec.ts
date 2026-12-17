@@ -24,7 +24,9 @@ test.describe("empty state: invitation text, primary action disabled with a reas
       const sample = page.getByRole("button", { name: "Mẫu", exact: true });
       const generate = page.getByRole("button", { name: "Tạo UUID" });
       const colourTool = slug.startsWith("color-") || slug === "css-gradient";
-      if (!colourTool && slug !== "uuid-generator") {
+      // Tools whose first screen is already live (clock, generator, calculator) have no empty state to sample.
+      const liveTool = ["unix-timestamp", "password-generator"].includes(slug);
+      if (!colourTool && !liveTool && slug !== "uuid-generator") {
         await expect(sample.first(), `${slug} has a sample button`).toBeVisible();
         const clear = page.getByRole("button", { name: "Xóa", exact: true }).first();
         await expect(clear, "Clear disabled when empty").toBeDisabled();
@@ -45,11 +47,11 @@ test.describe("copy feedback and clipboard failure", () => {
     await page.goto("tools/json-formatter/");
     await settle(page);
     await page.getByRole("button", { name: "Mẫu", exact: true }).first().click();
-    // The JSON pane's Copy is a menu: "Copy nội dung" copies the text as it is.
-    const copyMenu = page.getByRole("button", { name: "Copy", exact: true }).first();
-    const copied = page.getByRole("status").filter({ hasText: "Đã copy" });
+    // The JSON pane's Copy is a menu: "Sao chép nội dung" copies the text as it is.
+    const copyMenu = page.getByRole("button", { name: "Sao chép", exact: true }).first();
+    const copied = page.getByRole("status").filter({ hasText: "Đã sao chép" });
     await copyMenu.click();
-    await page.getByRole("menuitem", { name: "Copy nội dung" }).click();
+    await page.getByRole("menuitem", { name: "Sao chép nội dung" }).click();
     await expect(copied.first()).toBeAttached();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('"KunKit"');
     await expect(copied).toHaveCount(0, { timeout: 4000 });
@@ -62,8 +64,8 @@ test.describe("copy feedback and clipboard failure", () => {
       document.execCommand = () => false; // the legacy fallback must fail too
     });
     await copyMenu.click();
-    await page.getByRole("menuitem", { name: "Copy nội dung" }).click();
-    await expect(page.getByText(/Không copy được/).first()).toBeVisible();
+    await page.getByRole("menuitem", { name: "Sao chép nội dung" }).click();
+    await expect(page.getByText(/Không sao chép được/).first()).toBeVisible();
   });
 });
 
@@ -79,9 +81,9 @@ test("JSON clipboard failure pre-selects the content (components.md 2.5)", async
     });
     document.execCommand = () => false;
   });
-  await page.getByRole("button", { name: "Copy", exact: true }).first().click();
-  await page.getByRole("menuitem", { name: "Copy nội dung" }).click();
-  await expect(page.getByText(/Không copy được/).first()).toBeVisible();
+  await page.getByRole("button", { name: "Sao chép", exact: true }).first().click();
+  await page.getByRole("menuitem", { name: "Sao chép nội dung" }).click();
+  await expect(page.getByText(/Không sao chép được/).first()).toBeVisible();
   // components.md 2.5: on failure the content is pre-selected so Ctrl+C works.
   const selected = await page.evaluate(() => window.getSelection()?.toString() ?? "");
   expect(selected, "content is pre-selected after a clipboard failure").toContain("KunKit");

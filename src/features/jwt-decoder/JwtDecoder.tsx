@@ -1,11 +1,12 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "../../components/common/Button";
+import { Checkbox } from "../../components/common/Checkbox";
 import { CopyButton } from "../../components/common/CopyButton";
 import { ErrorBanner } from "../../components/common/ErrorBanner";
 import { Notice } from "../../components/common/Notice";
 import { Panel } from "../../components/common/Panel";
 import { StatusBadge } from "../../components/common/StatusBadge";
-import { Textarea } from "../../components/common/Input";
+import { Input, Textarea } from "../../components/common/Input";
 import { UndoBar } from "../../components/common/UndoBar";
 import { CodeEditor } from "../../components/editors/CodeEditor";
 import { ToolShell } from "../../components/layout/ToolShell";
@@ -13,15 +14,34 @@ import { useNow } from "../../hooks/useNow";
 import { getGuide } from "../../i18n";
 import { formatDateTime, formatRelative } from "../../i18n/format";
 import { useT } from "../../i18n/useT";
+import type { MessageKey } from "../../i18n";
 import { getTool } from "../../registry/tools.meta";
 import { decodeJwt, describeTimes, type DecodedJwt, type TimeClaim } from "./core/jwt";
 import { SAMPLE_TOKEN } from "./sample";
+import { registeredClaims, verifyJwt, type VerifyResult } from "./core/verify";
 
 const CLAIM_LABEL = {
   iat: "jwt.claim.iat",
   nbf: "jwt.claim.nbf",
   exp: "jwt.claim.exp",
 } as const satisfies Record<TimeClaim, string>;
+
+const SEGMENTS = [
+  { tone: "bg-warning-fg", label: "jwt.segment1" },
+  { tone: "bg-primary", label: "jwt.segment2" },
+  { tone: "bg-info-fg", label: "jwt.segment3" },
+] as const;
+
+const VERDICT_TONE: Record<VerifyResult["status"], "success" | "danger" | "warning" | "neutral"> = {
+  valid: "success",
+  invalid: "danger",
+  none: "danger",
+  unsupported: "warning",
+  noKey: "neutral",
+  badKey: "warning",
+  badSignature: "warning",
+  noCrypto: "warning",
+};
 
 export function JwtDecoder() {
   const t = useT();
@@ -47,6 +67,47 @@ export function JwtDecoder() {
     () => (value ? describeTimes(value.payload, Math.floor(now / 1000)) : null),
     [value, now],
   );
+
+  // Signature check. The key lives only in this component's state; the result is tagged with the inputs
+  // it was computed for, so a slow answer for an older key is never shown.
+  const [secret, setSecret] = useState("");
+  const [secretBase64, setSecretBase64] = useState(false);
+  const alg = value?.header.alg;
+  const algName = typeof alg === "string" ? alg : "";
+  const hmac = algName.startsWith("HS");
+  const algNone = algName.toLowerCase() === "none";
+  const checkId = value
+    ? JSON.stringify([value.signingInput, value.signature, algName, secret, secretBase64])
+    : "";
+  const [checked, setChecked] = useState<{ id: string; result: VerifyResult } | null>(null);
+  useEffect(() => {
+    if (!value || secret.trim() === "" || algNone) return;
+    let live = true;
+    void verifyJwt({
+      signingInput: value.signingInput,
+      signature: value.signature,
+      alg: value.header.alg,
+      kid: value.header.kid,
+      key: secret,
+      secretEncoding: secretBase64 && hmac ? "base64" : "text",
+    }).then((result) => {
+      if (live) setChecked({ id: checkId, result });
+    });
+    return () => {
+      live = false;
+    };
+  }, [value, secret, secretBase64, hmac, algNone, checkId]);
+  const verdict: VerifyResult | null = !value
+    ? null
+    : algNone
+      ? { status: "none", alg: algName }
+      : secret.trim() === ""
+        ? { status: "noKey", alg: algName }
+        : checked?.id === checkId
+          ? checked.result
+          : null;
+
+  const claims = useMemo(() => (value ? registeredClaims(value.payload) : []), [value]);
 
   const clear = () => {
     if (token === "") return;
@@ -87,7 +148,13 @@ export function JwtDecoder() {
       status={
         value ? (
           <>
-            <StatusBadge tone="info">{t("jwt.signatureNote")}</StatusBadge>
+            {verdict?.status === "valid" ? (
+              <StatusBadge tone="success">{t("jwt.vr.valid", { alg: verdict.alg })}</StatusBadge>
+            ) : verdict?.status === "invalid" ? (
+              <StatusBadge tone="danger">{t("jwt.vr.invalid")}</StatusBadge>
+            ) : (
+              <StatusBadge tone="info">{t("jwt.signatureNote")}</StatusBadge>
+            )}
             <span>
               {`${t("jwt.signature")}: `}
               <code className="break-all">{value.signature || t("jwt.signatureEmpty")}</code>
@@ -112,6 +179,36 @@ export function JwtDecoder() {
 
         {value ? (
           <>
+            {algNone ? (
+              <div className="rounded-md border border-danger p-3 text-sm text-danger">
+                {t("jwt.algNone")}
+              </div>
+            ) : null}
+            <div className="space-y-2">
+              <p
+                role="group"
+                className="break-all font-mono text-sm leading-relaxed"
+                aria-label={t("jwt.colored")}
+              >
+                <span className="text-warning-fg">{value.segments[0]}</span>
+                <span className="text-text-muted">{"."}</span>
+                <span className="text-primary">{value.segments[1]}</span>
+                <span className="text-text-muted">{"."}</span>
+                <span className="text-info-fg">{value.segments[2]}</span>
+              </p>
+              <div className="flex flex-wrap gap-x-2">
+                {SEGMENTS.map(({ tone, label }, index) => (
+                  <span key={label} className="inline-flex items-center gap-1 text-sm">
+                    <span aria-hidden className={`size-2.5 rounded-full ${tone}`} />
+                    <span className="text-text-muted">{t(label)}</span>
+                    <CopyButton
+                      text={value.segments[index]!}
+                      label={t("jwt.copySegment", { n: index + 1 })}
+                    />
+                  </span>
+                ))}
+              </div>
+            </div>
             <div className="grid gap-4 lg:grid-cols-2">
               <Panel
                 title={label(t("jwt.header"))}
@@ -204,6 +301,69 @@ export function JwtDecoder() {
                     </div>
                   ) : null}
                 </div>
+              </Panel>
+            ) : null}
+            <Panel title={t("jwt.verify")}>
+              <div className="space-y-3 p-3 text-sm">
+                <p className="text-text-muted">{t("jwt.verifyIntro")}</p>
+                {algNone ? null : (
+                  <>
+                    <p>{t("jwt.verifyAlg", { alg: algName || "?" })}</p>
+                    {hmac ? (
+                      <>
+                        <Input
+                          label={t("jwt.secret")}
+                          value={secret}
+                          onChange={(event) => setSecret(event.target.value)}
+                          spellCheck={false}
+                          autoComplete="off"
+                          className="font-mono"
+                        />
+                        <Checkbox
+                          label={t("jwt.secretBase64")}
+                          checked={secretBase64}
+                          onChange={(event) => setSecretBase64(event.target.checked)}
+                        />
+                      </>
+                    ) : (
+                      <Textarea
+                        label={t("jwt.publicKey")}
+                        hint={t("jwt.publicKeyHint")}
+                        value={secret}
+                        onChange={(event) => setSecret(event.target.value)}
+                        spellCheck={false}
+                        autoComplete="off"
+                        rows={5}
+                      />
+                    )}
+                  </>
+                )}
+                <div role="status" aria-live="polite">
+                  {verdict === null ? (
+                    <span className="text-text-muted">{t("jwt.vr.pending")}</span>
+                  ) : (
+                    <StatusBadge tone={VERDICT_TONE[verdict.status]}>
+                      {t(`jwt.vr.${verdict.status}` as MessageKey, { alg: verdict.alg })}
+                    </StatusBadge>
+                  )}
+                </div>
+                <p className="text-text-muted">{t("jwt.verifyScope")}</p>
+              </div>
+            </Panel>
+
+            {claims.length > 0 ? (
+              <Panel title={t("jwt.claims")}>
+                <dl className="space-y-2 p-3 text-sm">
+                  {claims.map(({ claim, value: claimValue }) => (
+                    <div key={claim}>
+                      <dt className="font-mono font-medium">{claim}</dt>
+                      <dd className="text-text-muted">
+                        {t(`jwt.claimDesc.${claim}` as MessageKey)}
+                      </dd>
+                      <dd className="break-all font-mono">{JSON.stringify(claimValue)}</dd>
+                    </div>
+                  ))}
+                </dl>
               </Panel>
             ) : null}
           </>

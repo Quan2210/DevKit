@@ -98,7 +98,7 @@ describe("QA parse: rejected, never clamped (AC color.1)", () => {
     "hsl(0, 50, 50)",
     "hsl(0, 50%, 50%, 2)",
     "hsl(abc, 50%, 50%)",
-    "red",
+    "notacolor",
     "rgb(0,0,0) extra",
     "rgb(rgb(0,0,0),0,0)",
   ];
@@ -327,15 +327,15 @@ describe("QA harmony (plan 6.3, F-6)", () => {
     expect(generateHarmony(base, "analogous", -5)).toHaveLength(2);
     expect(generateHarmony(base, "analogous", 4.6)).toHaveLength(5);
   });
-  it("analogous: base first, then +30, -30, +60, -60 ...", () => {
+  it("analogous: +/-30, +/-60 ... listed in hue order with the base in the middle", () => {
     const out = generateHarmony(base, "analogous", 5);
-    expect(out[0]!.isBase).toBe(true);
-    const offs = [30, -30, 60, -60];
+    const offs = [-60, -30, 0, 30, 60];
+    expect(out[2]!.isBase).toBe(true);
     offs.forEach((o, i) =>
-      expect(diff(hueOf(out[i + 1]!.color), (h0 + o + 360) % 360)).toBeLessThan(1.5),
+      expect(diff(hueOf(out[i]!.color), (h0 + o + 360) % 360)).toBeLessThan(1.5),
     );
     const ten = generateHarmony(base, "analogous", 10);
-    expect(diff(hueOf(ten[9]!.color), (h0 + 150) % 360)).toBeLessThan(1.5); // i=9 -> rank5, +150
+    expect(diff(hueOf(ten[9]!.color), (h0 + 150) % 360)).toBeLessThan(1.5); // highest offset last
   });
   it("complementary/triadic/tetradic base hues", () => {
     const comp = generateHarmony(base, "complementary", 2);

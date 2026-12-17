@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Input } from "../components/common/Input";
+import { RecentTools } from "../components/common/RecentTools";
 import { ToolList } from "../components/common/ToolList";
 import { useHotkeys } from "../hooks/useHotkeys";
 import { useT } from "../i18n/useT";
@@ -36,6 +37,8 @@ export default function Home() {
         value={query}
         onChange={(event) => setQuery(event.target.value)}
       />
+
+      {query.trim() === "" ? <RecentTools tools={tools} /> : null}
 
       {tools.length === 0 ? (
         <p className="text-text-muted">{t("nav.empty")}</p>

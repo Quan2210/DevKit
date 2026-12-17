@@ -344,3 +344,36 @@ export function summarize(
   }
   return { total: chunks.length, added, removed, changed };
 }
+
+export interface LineStats {
+  /** Lines of the modified text that sit inside a changed block (what a `+` line count shows). */
+  linesAdded: number;
+  /** Lines of the original text that sit inside a changed block (the `-` count). */
+  linesRemoved: number;
+}
+
+/** Number of lines a slice spans; a trailing line break does not start another line. */
+export function countLines(text: string): number {
+  if (text === "") return 0;
+  let lines = 1;
+  for (let i = 0; i < text.length - 1; i += 1) if (text.charCodeAt(i) === 10) lines += 1;
+  return lines;
+}
+
+/**
+ * Per-line statistics like `git diff --shortstat`: every line of a changed block counts, so a line edited
+ * in place is one `-` and one `+`. Chunks from `@codemirror/merge` are aligned to whole lines.
+ */
+export function lineStats(
+  chunks: ReadonlyArray<ChunkRange>,
+  original: string,
+  modified: string,
+): LineStats {
+  let linesAdded = 0;
+  let linesRemoved = 0;
+  for (const chunk of chunks) {
+    linesRemoved += countLines(original.slice(chunk.fromA, chunk.toA));
+    linesAdded += countLines(modified.slice(chunk.fromB, chunk.toB));
+  }
+  return { linesAdded, linesRemoved };
+}

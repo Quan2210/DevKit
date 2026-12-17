@@ -203,8 +203,8 @@ describe("JSON editor: files and copy", () => {
     const user = userEvent.setup();
     await openTree(user);
     await goPath(user, "sections[1].id");
-    await user.click(within(pane()).getByRole("button", { name: "Copy" }));
-    await user.click(screen.getByRole("menuitem", { name: "Copy đường dẫn nút" }));
+    await user.click(within(pane()).getByRole("button", { name: "Sao chép" }));
+    await user.click(screen.getByRole("menuitem", { name: "Sao chép đường dẫn nút" }));
     expect(await navigator.clipboard.readText()).toBe("sections[1].id");
   });
 
@@ -216,8 +216,8 @@ describe("JSON editor: files and copy", () => {
       </MemoryRouter>,
     );
     fireEvent.change(input(), { target: { value: '{ "a": [ 1, 2 ] }' } });
-    await user.click(within(pane()).getByRole("button", { name: "Copy" }));
-    await user.click(screen.getByRole("menuitem", { name: "Copy bản nén" }));
+    await user.click(within(pane()).getByRole("button", { name: "Sao chép" }));
+    await user.click(screen.getByRole("menuitem", { name: "Sao chép bản nén" }));
     expect(await navigator.clipboard.readText()).toBe('{"a":[1,2]}');
   });
 });

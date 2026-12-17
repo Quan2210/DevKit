@@ -2,6 +2,8 @@ import { XCircle } from "lucide-react";
 import type { ReactNode } from "react";
 
 export interface ErrorBannerProps {
+  /** Lets the field in error point at this message with `aria-describedby`. */
+  id?: string;
   /** One sentence naming the cause. Never a vague "Có lỗi xảy ra". */
   title: string;
   detail?: ReactNode;
@@ -11,9 +13,10 @@ export interface ErrorBannerProps {
 }
 
 /** Inline error next to the output; icon + text so colour is never the only signal. */
-export function ErrorBanner({ title, detail, locationLabel, onJump }: ErrorBannerProps) {
+export function ErrorBanner({ id, title, detail, locationLabel, onJump }: ErrorBannerProps) {
   return (
     <div
+      id={id}
       role="alert"
       className="flex gap-3 rounded-md border border-danger bg-[color-mix(in_srgb,var(--color-danger)_8%,var(--color-surface))] p-3 text-sm"
     >

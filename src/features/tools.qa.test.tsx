@@ -156,10 +156,10 @@ describe("QA Base64 (PRD 3.3)", () => {
     const user = userEvent.setup();
     const writeText = vi.spyOn(navigator.clipboard, "writeText");
     renderTool(<Base64Tool />);
-    expect(screen.getByRole("button", { name: "Copy" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Sao chép" })).toBeDisabled();
     type("Ô nhập", "Xin chào");
     await waitFor(() => expect(field("Kết quả").value).not.toBe(""));
-    await user.click(screen.getByRole("button", { name: "Copy" }));
+    await user.click(screen.getByRole("button", { name: "Sao chép" }));
     expect(writeText).toHaveBeenCalledWith("WGluIGNow6Bv");
   });
 
@@ -349,7 +349,10 @@ describe("QA UUID Generator (PRD 3.4)", () => {
       setCount(bad);
       await user.click(screen.getByRole("button", { name: "Tạo UUID" }));
       expect(screen.getByRole("alert")).toHaveTextContent("từ 1 đến 1000");
-      expect(screen.queryByRole("list", { name: "Danh sách UUID" })).not.toBeInTheDocument();
+      // Only the one UUID that was ready on arrival remains; a bad count never replaces it.
+      expect(
+        within(screen.getByRole("list", { name: "Danh sách UUID" })).getAllByRole("listitem"),
+      ).toHaveLength(1);
     }
   });
 
@@ -374,7 +377,7 @@ describe("QA UUID Generator (PRD 3.4)", () => {
     setCount("20");
     await user.click(screen.getByRole("button", { name: "Tạo UUID" }));
     const shown = items().map((li) => li.querySelector("code")!.textContent!);
-    await user.click(screen.getByRole("button", { name: "Copy tất cả" }));
+    await user.click(screen.getByRole("button", { name: "Sao chép tất cả" }));
     expect(writeText.mock.calls.at(-1)![0]).toBe(shown.join("\n"));
     const names = items().map((li) => within(li).getByRole("button").getAttribute("aria-label"));
     expect(new Set(names).size).toBe(20);
@@ -407,8 +410,8 @@ describe("QA UUID Generator (PRD 3.4)", () => {
     vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("denied"));
     renderTool(<UuidGenerator />);
     await user.click(screen.getByRole("button", { name: "Tạo UUID" }));
-    await user.click(screen.getByRole("button", { name: "Copy tất cả" }));
-    expect((await screen.findAllByText(/Không copy được/)).length).toBeGreaterThan(0);
+    await user.click(screen.getByRole("button", { name: "Sao chép tất cả" }));
+    expect((await screen.findAllByText(/Không sao chép được/)).length).toBeGreaterThan(0);
   });
 
   it("TC-U8 count field and buttons are reachable by keyboard and labelled (4.3)", async () => {

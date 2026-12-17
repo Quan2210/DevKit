@@ -49,7 +49,7 @@ test.describe("Text Compare in a real browser", () => {
     await open(page);
     const summary = page.getByRole("status", { name: "Tóm tắt khác biệt" });
     await expect(summary).toContainText("2 khác biệt");
-    await expect(summary).toContainText("thêm 1 · xóa 0 · đổi 1");
+    await expect(summary).toContainText("+2 −1 dòng");
     // Left side marks the changed line, right side the changed and the added one.
     await expect(page.locator(".cm-merge-a .cm-changedLine")).toHaveCount(1);
     await expect(page.locator(".cm-merge-b .cm-changedLine")).toHaveCount(2);

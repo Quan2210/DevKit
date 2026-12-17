@@ -68,9 +68,9 @@ describe("CopyButton", () => {
     const user = userEvent.setup();
     const writeText = vi.spyOn(navigator.clipboard, "writeText");
     render(<CopyButton text="hello" />);
-    await user.click(screen.getByRole("button", { name: /copy/i }));
+    await user.click(screen.getByRole("button", { name: /sao chép/i }));
     expect(writeText).toHaveBeenCalledWith("hello");
-    expect(screen.getAllByText("Đã copy").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Đã sao chép").length).toBeGreaterThan(0);
   });
 
   it("shows guidance when the clipboard is refused", async () => {
@@ -78,8 +78,8 @@ describe("CopyButton", () => {
     vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("denied"));
     document.execCommand = vi.fn().mockReturnValue(false);
     render(<CopyButton text="hello" />);
-    await user.click(screen.getByRole("button", { name: /copy/i }));
-    expect(screen.getAllByText(/Không copy được/).length).toBeGreaterThan(0);
+    await user.click(screen.getByRole("button", { name: /sao chép/i }));
+    expect(screen.getAllByText(/Không sao chép được/).length).toBeGreaterThan(0);
   });
 });
 

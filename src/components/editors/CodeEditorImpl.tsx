@@ -5,13 +5,24 @@ import {
   StateField,
   type Extension,
 } from "@codemirror/state";
-import { Decoration, EditorView, placeholder as placeholderExt } from "@codemirror/view";
+import {
+  Decoration,
+  EditorView,
+  WidgetType,
+  placeholder as placeholderExt,
+} from "@codemirror/view";
 import { classHighlighter } from "@lezer/highlight";
 import { syntaxHighlighting } from "@codemirror/language";
 import { redo, undo } from "@codemirror/commands";
 import { basicSetup } from "codemirror";
 import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
-import type { CodeEditorHandle, CodeEditorLanguage, CodeEditorProps, LineHighlight } from "./types";
+import type {
+  CodeEditorHandle,
+  CodeEditorLanguage,
+  CodeEditorProps,
+  LineHighlight,
+  RangeMatch,
+} from "./types";
 
 const MAX_SEARCH_MATCHES = 5000;
 
@@ -31,6 +42,52 @@ const highlightField = StateField.define({
         .map((mark) =>
           Decoration.line({ class: `cm-diff-${mark.kind}` }).range(doc.line(mark.line).from),
         );
+      next = Decoration.set(marks, true);
+    }
+    return next;
+  },
+  provide: (field) => EditorView.decorations.from(field),
+});
+
+const setMatches = StateEffect.define<ReadonlyArray<RangeMatch>>();
+
+/** The small number before a match: it tells matches apart without relying on colour. */
+class OrdinalWidget extends WidgetType {
+  constructor(private readonly ordinal: number) {
+    super();
+  }
+  eq(other: OrdinalWidget) {
+    return other.ordinal === this.ordinal;
+  }
+  toDOM() {
+    const el = document.createElement("sup");
+    el.className = "cm-match-ordinal";
+    el.setAttribute("aria-hidden", "true");
+    el.textContent = String(this.ordinal);
+    return el;
+  }
+}
+
+const matchField = StateField.define({
+  create: () => Decoration.none,
+  update(decorations, tr) {
+    let next = decorations.map(tr.changes);
+    for (const effect of tr.effects) {
+      if (!effect.is(setMatches)) continue;
+      const length = tr.state.doc.length;
+      const marks = effect.value.flatMap((match) => {
+        if (match.from < 0 || match.to > length || match.from > match.to) return [];
+        const kind = match.ordinal % 2 === 0 ? "cm-match-b" : "cm-match-a";
+        const ranges = [
+          Decoration.widget({ widget: new OrdinalWidget(match.ordinal), side: -1 }).range(
+            match.from,
+          ),
+        ];
+        if (match.to > match.from) {
+          ranges.push(Decoration.mark({ class: kind }).range(match.from, match.to));
+        }
+        return ranges;
+      });
       next = Decoration.set(marks, true);
     }
     return next;
@@ -158,6 +215,20 @@ export const tokenTheme = EditorView.theme({
     outline: "1px solid var(--color-warning)",
     borderRadius: "2px",
   },
+  ".cm-match-a": {
+    backgroundColor: "color-mix(in srgb, var(--color-primary) 22%, transparent)",
+    borderRadius: "2px",
+  },
+  ".cm-match-b": {
+    backgroundColor: "color-mix(in srgb, var(--color-info) 22%, transparent)",
+    borderRadius: "2px",
+  },
+  ".cm-match-ordinal": {
+    fontSize: "0.7em",
+    fontWeight: "600",
+    color: "var(--color-text-muted)",
+    marginRight: "1px",
+  },
   ".cm-diff-added": {
     backgroundColor: "color-mix(in srgb, var(--color-success) 22%, transparent)",
   },
@@ -177,6 +248,7 @@ export default function CodeEditorImpl({
   ariaLabel,
   placeholder,
   highlights,
+  matches,
   onCursor,
   handleRef,
 }: CodeEditorProps & { handleRef?: Ref<CodeEditorHandle> }) {
@@ -187,12 +259,14 @@ export default function CodeEditorImpl({
 
   const latestValue = useRef(value);
   const latestHighlights = useRef(highlights);
+  const latestMatches = useRef(matches);
 
   useEffect(() => {
     onChangeRef.current = onChange;
     onCursorRef.current = onCursor;
     latestValue.current = value;
     latestHighlights.current = highlights;
+    latestMatches.current = matches;
   });
 
   useImperativeHandle(handleRef, () => ({
@@ -250,6 +324,7 @@ export default function CodeEditorImpl({
             syntaxHighlighting(classHighlighter),
             tokenTheme,
             highlightField,
+            matchField,
             findField,
             EditorView.lineWrapping,
             EditorState.readOnly.of(readOnly),
@@ -266,6 +341,9 @@ export default function CodeEditorImpl({
         }),
       });
       view.current = created;
+      if (latestMatches.current?.length) {
+        created.dispatch({ effects: setMatches.of(latestMatches.current) });
+      }
       if (latestHighlights.current?.length) {
         created.dispatch({ effects: setHighlights.of(latestHighlights.current) });
       }
@@ -289,6 +367,10 @@ export default function CodeEditorImpl({
   useEffect(() => {
     view.current?.dispatch({ effects: setHighlights.of(highlights ?? []) });
   }, [highlights]);
+
+  useEffect(() => {
+    view.current?.dispatch({ effects: setMatches.of(matches ?? []) });
+  }, [matches]);
 
   return <div ref={host} className="h-full min-h-48" />;
 }

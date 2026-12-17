@@ -25,11 +25,13 @@ import { CodeEditor, type CodeEditorHandle } from "../../components/editors/Code
 import {
   DiffEditor,
   type DiffEditorHandle,
+  type AcceptMode,
   type DiffReport,
   type DiffView,
 } from "../../components/editors/DiffEditor";
 import { SplitAction, SplitButton, SplitWorkspace } from "../../components/layout/SplitWorkspace";
 import { ToolShell } from "../../components/layout/ToolShell";
+import { useDraft } from "../../hooks/useDraft";
 import { useHotkeys } from "../../hooks/useHotkeys";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { getGuide } from "../../i18n";
@@ -37,6 +39,7 @@ import { formatNumber } from "../../i18n/format";
 import { useT } from "../../i18n/useT";
 import { copyText } from "../../lib/io/clipboard";
 import { readTextFile } from "../../lib/io/readText";
+import { MOD_ENTER_ARIA, MOD_ENTER_LABEL } from "../../lib/shortcuts";
 import { getTool } from "../../registry/tools.meta";
 import { DEFAULT_OPTIONS, normalizeEol, type DiffOptions, type Precision } from "./core/diff";
 
@@ -158,11 +161,15 @@ export function TextCompare() {
   const [options, setOptions] = useState<DiffOptions>(DEFAULT_OPTIONS);
   const [collapse, setCollapse] = useState(false);
   const [wrap, setWrap] = useState(false);
+  const [accept, setAccept] = useState<AcceptMode>("off");
   const [report, setReport] = useState<DiffReport | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const diff = useRef<DiffEditorHandle>(null);
   const region = useRef<HTMLDivElement>(null);
   const first = useRef(true);
+
+  useDraft("text-compare", original, setOriginal);
+  useDraft("text-compare:modified", modified, setModified);
 
   const wide = useMediaQuery("(min-width: 1024px)");
   const view: DiffView = viewChoice ?? (wide ? "split" : "unified");
@@ -180,6 +187,14 @@ export function TextCompare() {
 
   // Ctrl/Cmd+Enter compares from the input step (the result step updates by itself).
   useHotkeys([{ key: "Enter", mod: true, allowInInput: true, handler: startCompare }], !comparing);
+  // F7 / Shift+F7 jump between differences, as in most diff tools (also while typing in an editor).
+  useHotkeys(
+    [
+      { key: "F7", allowInInput: true, handler: () => diff.current?.next() },
+      { key: "F7", shift: true, allowInInput: true, handler: () => diff.current?.prev() },
+    ],
+    comparing,
+  );
 
   // Moving between the two steps puts focus on the new region, not on <body>.
   useEffect(() => {
@@ -210,16 +225,29 @@ export function TextCompare() {
               {t("textCompare.differences", { count: formatNumber(report.total) })}
             </StatusBadge>
             <span className="tabular-nums text-text-muted">
-              {t("textCompare.breakdown", {
-                added: formatNumber(report.added),
-                removed: formatNumber(report.removed),
-                changed: formatNumber(report.changed),
-              })}
+              <span className="sr-only">
+                {t("textCompare.lineStatsLabel", {
+                  added: formatNumber(report.linesAdded),
+                  removed: formatNumber(report.linesRemoved),
+                })}
+              </span>
+              <span aria-hidden>
+                <span className="text-success-fg">
+                  {t("textCompare.plus", { count: formatNumber(report.linesAdded) })}
+                </span>{" "}
+                <span className="text-danger">
+                  {t("textCompare.minus", { count: formatNumber(report.linesRemoved) })}
+                </span>{" "}
+                {t("textCompare.lineUnit")}
+              </span>
             </span>
           </>
         )}
       </div>
       <div className="flex items-center gap-1">
+        <kbd className="hidden font-mono text-xs text-text-muted sm:inline" aria-hidden>
+          {t("textCompare.shortcutHint")}
+        </kbd>
         <IconButton
           label={t("textCompare.prev")}
           icon={<ArrowUp aria-hidden className={ICON} />}
@@ -322,6 +350,16 @@ export function TextCompare() {
                     icon={<ArrowLeftRight aria-hidden className={ICON} />}
                     onClick={swap}
                   />
+                  <Segmented<AcceptMode>
+                    label={t("textCompare.accept")}
+                    value={accept}
+                    onChange={setAccept}
+                    options={[
+                      { value: "off", label: t("textCompare.acceptOff") },
+                      { value: "ltr", label: t("textCompare.acceptLtr") },
+                      { value: "rtl", label: t("textCompare.acceptRtl") },
+                    ]}
+                  />
                   <Checkbox
                     label={t("textCompare.ignoreWhitespace")}
                     checked={options.ignoreWhitespace}
@@ -357,6 +395,13 @@ export function TextCompare() {
                 options={options}
                 collapseUnchanged={collapse}
                 wrap={wrap}
+                accept={accept}
+                acceptLabels={{
+                  ltr: t("textCompare.copyBlockLtr"),
+                  rtl: t("textCompare.copyBlockRtl"),
+                  keep: t("textCompare.keepModified"),
+                  revert: t("textCompare.revertToOriginal"),
+                }}
                 labels={{ original: originalTitle, modified: modifiedTitle }}
                 onSummary={setReport}
               />
@@ -371,6 +416,11 @@ export function TextCompare() {
                     variant="primary"
                     icon={<GitCompareArrows aria-hidden className={ICON} />}
                     onClick={startCompare}
+                    title={t("shortcut.hint", {
+                      label: t("textCompare.compare"),
+                      keys: MOD_ENTER_LABEL,
+                    })}
+                    aria-keyshortcuts={MOD_ENTER_ARIA}
                   >
                     {t("textCompare.compare")}
                   </SplitButton>

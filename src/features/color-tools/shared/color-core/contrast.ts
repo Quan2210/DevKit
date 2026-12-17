@@ -40,6 +40,9 @@ export const THRESHOLDS = {
   aaaLarge: 4.5,
 } as const;
 
+/** WCAG 1.4.11: borders, icons and other UI components against their surroundings. */
+export const UI_COMPONENT_RATIO = 3;
+
 export type ThresholdId = keyof typeof THRESHOLDS;
 
 export interface ContrastResult {

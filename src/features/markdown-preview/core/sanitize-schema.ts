@@ -15,6 +15,11 @@ export const sanitizeSchema: Options = {
   // `user-content-`, and headings `md-`); raw HTML that could carry others is dropped. The default
   // prefix here would be applied a second time to ids but not to the `#` links, breaking footnotes.
   clobberPrefix: "",
+  // The math plugin (plugins.ts) emits `<span class="md-math">` before sanitizing; only those two classes survive.
+  attributes: {
+    ...defaultSchema.attributes,
+    span: [...(defaultSchema.attributes?.span ?? []), ["className", "md-math", "md-math-block"]],
+  },
   protocols: {
     ...defaultSchema.protocols,
     href: ["http", "https", "mailto"],

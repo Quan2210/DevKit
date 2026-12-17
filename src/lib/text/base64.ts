@@ -53,7 +53,10 @@ export function decodeToBytes(
   input: string,
   { urlSafe = false }: Base64Options = {},
 ): Result<Uint8Array, ToolError> {
-  const alphabet = urlSafe ? /^[A-Za-z0-9\-_]$/ : /^[A-Za-z0-9+/]$/;
+  // Base64URL pasted into the standard decoder (a JWT segment, a token from a URL) is still read:
+  // when "-" or "_" appear and neither "+" nor "/" does, the text can only be the URL-safe alphabet.
+  const looksUrlSafe = /[-_]/.test(input) && !/[+/]/.test(input);
+  const alphabet = urlSafe || looksUrlSafe ? /^[A-Za-z0-9\-_]$/ : /^[A-Za-z0-9+/]$/;
   let data = "";
   let padding = 0;
   let line = 1;

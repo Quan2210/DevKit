@@ -43,7 +43,8 @@ export function diffJson(left: unknown, right: unknown): JsonDiff[] {
     }
   };
   walk(left, right, []);
-  return out;
+  // A wide object or array can push past the cap inside one loop; the cap is a hard limit.
+  return out.length > MAX_DIFFS ? out.slice(0, MAX_DIFFS) : out;
 }
 
 /** Marks for the Tree view of each side. A value missing on one side is marked only on the other. */
