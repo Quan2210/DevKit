@@ -141,7 +141,7 @@ export function SidebarNav({
                           "relative flex min-h-11 items-center gap-2.5 px-3 text-[13.5px] sm:min-h-[34px]",
                           collapsed ? "-ml-px rounded-md px-2" : "-ml-px rounded-r-md",
                           isActive
-                            ? "bg-primary/10 font-semibold text-primary before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-primary"
+                            ? "bg-surface-muted font-semibold text-primary before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-primary"
                             : "hover:bg-surface-muted",
                         )
                       }
