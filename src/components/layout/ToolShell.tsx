@@ -68,11 +68,19 @@ export function ToolShell({
         </div>
       ) : null}
 
-      {notice}
-
-      <div className={cn("min-h-[60dvh] sm:min-h-[420px]", fill && "lg:min-h-0 lg:flex-1")}>
+      <div
+        data-testid="tool-workspace"
+        className={cn("relative min-h-64 sm:min-h-[420px]", fill && "lg:min-h-0 lg:flex-1")}
+      >
         {children}
       </div>
+
+      {notice ? (
+        // In the flow below the workspace, never over it: a notice must not hide what it is about.
+        <div data-testid="tool-notice" className="max-h-[35dvh] shrink-0 overflow-y-auto">
+          {notice}
+        </div>
+      ) : null}
 
       <div
         aria-label={t("toolshell.status")}

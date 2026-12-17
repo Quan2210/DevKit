@@ -73,6 +73,13 @@ export function SplitButton({
   );
 }
 
+/**
+ * Phone: a pane is only as tall as its content (an empty editor stays short) between a floor and
+ * 70% of the screen; from lg the grid gives each pane the full height.
+ */
+const PANE_CLASS =
+  "flex min-h-56 max-h-[70dvh] min-w-0 flex-col lg:max-h-none lg:min-h-0 [&>section]:min-h-0 [&>section]:flex-1";
+
 export function SplitWorkspace({ left, right, actions }: SplitWorkspaceProps) {
   const t = useT();
   const grid = useRef<HTMLDivElement>(null);
@@ -121,7 +128,7 @@ export function SplitWorkspace({ left, right, actions }: SplitWorkspaceProps) {
         dragging && "lg:select-none",
       )}
     >
-      <div className="h-[55dvh] min-h-72 min-w-0 lg:h-auto [&>section]:h-full">{left}</div>
+      <div className={PANE_CLASS}>{left}</div>
       <div
         className={cn(
           "relative flex flex-col items-center justify-center lg:min-w-6 lg:justify-start",
@@ -159,7 +166,7 @@ export function SplitWorkspace({ left, right, actions }: SplitWorkspaceProps) {
           )}
         />
       </div>
-      <div className="h-[55dvh] min-h-72 min-w-0 lg:h-auto [&>section]:h-full">{right}</div>
+      <div className={PANE_CLASS}>{right}</div>
     </div>
   );
 }

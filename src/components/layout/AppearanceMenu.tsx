@@ -1,7 +1,6 @@
-import { Palette, RotateCcw } from "lucide-react";
-import { useState } from "react";
+import { Bot, Palette, RotateCcw, ShieldCheck } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useAppearance } from "../../hooks/useAppearance";
-import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useT } from "../../i18n/useT";
 import type { MessageKey } from "../../i18n/locales/vi";
 import {
@@ -17,9 +16,12 @@ import { storage } from "../../lib/storage";
 import { Button } from "../common/Button";
 import { Checkbox } from "../common/Checkbox";
 import { Dialog } from "../common/Dialog";
-import { Popover } from "../common/Popover";
 import { Segmented } from "../common/Segmented";
 import { StatusBadge } from "../common/StatusBadge";
+import { Tabs } from "../common/Tabs";
+import { BotSettings } from "../mascot/BotSettings";
+import { DraftSettings } from "./DraftSettings";
+import { ThemeSwitcher } from "./ThemeSwitcher";
 
 const REGIONS: ReadonlyArray<{ id: RegionId; label: MessageKey }> = [
   { id: "page", label: "appearance.regionPage" },
@@ -104,7 +106,8 @@ function AppearancePanel() {
     : null;
 
   return (
-    <div className="space-y-4">
+    // Tall content must scroll inside the popover: it sits in a sticky header, so the page cannot scroll to it.
+    <div className="max-h-[calc(100dvh-5rem)] space-y-4 overflow-y-auto pr-1">
       <fieldset className="space-y-2">
         <legend className="mb-1 text-sm font-semibold">{t("appearance.base")}</legend>
         <div className="grid grid-cols-2 gap-1.5">
@@ -236,14 +239,21 @@ function AppearancePanel() {
   );
 }
 
+export const OPEN_SETTINGS_EVENT = "devkit:open-settings";
+
+/** Ask the settings dialog to open, on the given tab ("colors", "bot" or "data"). */
+export function openSettings(tab: "colors" | "bot" | "data"): void {
+  window.dispatchEvent(new CustomEvent(OPEN_SETTINGS_EVENT, { detail: tab }));
+}
+
 /**
- * Top-nav button for the frame colours: a popover from sm, a dialog below it.
- * A dot in the chosen colour shows that a custom colour is on.
+ * Top-nav button that opens the settings dialog, grouped in tabs by purpose: frame colours, the Kun
+ * bots, and what is kept on this device. A dot in the chosen colour shows that a custom colour is on.
  */
 export function AppearanceMenu() {
   const t = useT();
-  const wide = useMediaQuery("(min-width: 640px)");
   const [open, setOpen] = useState(false);
+  const [request, setRequest] = useState<{ n: number; tab: string }>({ n: 0, tab: "colors" });
   const [appearance] = useAppearance();
   const icon = (
     <span className="relative inline-flex">
@@ -257,22 +267,18 @@ export function AppearanceMenu() {
       ) : null}
     </span>
   );
-  const buttonClass =
-    "inline-flex size-11 items-center justify-center rounded-md text-text hover:bg-surface-muted sm:size-9";
 
-  if (wide) {
-    return (
-      <Popover
-        label={t("appearance.title")}
-        title={t("appearance.button")}
-        placement="below"
-        triggerClassName={buttonClass}
-        trigger={icon}
-      >
-        <AppearancePanel />
-      </Popover>
-    );
-  }
+  // Other parts of the page (the bot in the sidebar) open the dialog on a given tab.
+  useEffect(() => {
+    const onOpen = (event: Event) => {
+      const tab = (event as CustomEvent<string>).detail;
+      setRequest((prev) => ({ n: prev.n + 1, tab: typeof tab === "string" ? tab : "colors" }));
+      setOpen(true);
+    };
+    window.addEventListener(OPEN_SETTINGS_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_SETTINGS_EVENT, onOpen);
+  }, []);
+
   return (
     <>
       <button
@@ -280,13 +286,46 @@ export function AppearanceMenu() {
         title={t("appearance.button")}
         aria-label={t("appearance.button")}
         aria-haspopup="dialog"
-        className={buttonClass}
+        className="inline-flex size-11 items-center justify-center rounded-md text-text hover:bg-surface-muted sm:size-9"
         onClick={() => setOpen(true)}
       >
         {icon}
       </button>
-      <Dialog open={open} onClose={() => setOpen(false)} title={t("appearance.title")}>
-        <AppearancePanel />
+      <Dialog open={open} onClose={() => setOpen(false)} title={t("appearance.title")} size="lg">
+        <Tabs
+          key={request.n}
+          initial={request.tab}
+          label={t("settings.tabs")}
+          items={[
+            {
+              id: "colors",
+              label: t("settings.tabColors"),
+              icon: <Palette className="size-4" />,
+              content: (
+                <div className="space-y-4">
+                  {/* Below sm the three theme buttons live here, so the top bar keeps room for the tool name. */}
+                  <div className="space-y-1 sm:hidden">
+                    <div className="text-sm font-semibold">{t("theme.label")}</div>
+                    <ThemeSwitcher />
+                  </div>
+                  <AppearancePanel />
+                </div>
+              ),
+            },
+            {
+              id: "bot",
+              label: t("settings.tabBot"),
+              icon: <Bot className="size-4" />,
+              content: <BotSettings />,
+            },
+            {
+              id: "data",
+              label: t("settings.tabData"),
+              icon: <ShieldCheck className="size-4" />,
+              content: <DraftSettings />,
+            },
+          ]}
+        />
       </Dialog>
     </>
   );

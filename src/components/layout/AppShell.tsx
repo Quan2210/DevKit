@@ -1,15 +1,19 @@
 import { ChevronRight, PanelLeft } from "lucide-react";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
+import { useRecentTools } from "../../hooks/useRecentTools";
 import { parseBoolean, useStoredValue } from "../../hooks/useStoredValue";
 import { useT } from "../../i18n/useT";
 import { cn } from "../../lib/cn";
 import { STORAGE_KEYS } from "../../lib/storage";
 import { GROUPS, listedTools, toolPath, type ToolMeta } from "../../registry/tools.meta";
+import { ClientOnly } from "../common/ClientOnly";
 import { Dialog } from "../common/Dialog";
 import { IconButton } from "../common/IconButton";
-import { AppearanceMenu } from "./AppearanceMenu";
+import { BotLayer } from "../mascot/BotLayer";
+import { BotLauncher } from "../mascot/BotLauncher";
+import { AppearanceMenu, openSettings } from "./AppearanceMenu";
 import { QuickSearch } from "./QuickSearch";
 import { SidebarNav } from "./SidebarNav";
 import { ThemeSwitcher } from "./ThemeSwitcher";
@@ -32,6 +36,11 @@ export function AppShell({ children, tools = listedTools() }: AppShellProps) {
 
   const normalized = pathname.replace(/\/+$/, "");
   const current = tools.find((tool) => normalized.endsWith(toolPath(tool).replace(/\/+$/, "")));
+  const { visit } = useRecentTools();
+  const currentId = current?.id;
+  useEffect(() => {
+    if (currentId) visit(currentId);
+  }, [currentId, visit]);
   const group = current ? GROUPS.find((g) => g.id === current.group) : undefined;
 
   return (
@@ -43,6 +52,11 @@ export function AppShell({ children, tools = listedTools() }: AppShellProps) {
     >
       <a
         href="#main"
+        // Move focus without writing #main into the address bar (it would break a reload on a tool page).
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById("main")?.focus();
+        }}
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-on-primary"
       >
         {t("nav.skip")}
@@ -51,7 +65,7 @@ export function AppShell({ children, tools = listedTools() }: AppShellProps) {
       <aside className="relative hidden sm:block">
         <div
           data-region="nav"
-          className="sticky top-0 h-dvh overflow-x-hidden overflow-y-auto border-r border-border bg-region-nav"
+          className="sticky top-0 h-dvh overflow-x-hidden overflow-y-auto border-r border-border bg-region-nav [scrollbar-color:var(--color-border-strong)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border-strong"
         >
           <SidebarNav tools={tools} collapsed={!expanded} showSearch={false} />
         </div>
@@ -75,16 +89,19 @@ export function AppShell({ children, tools = listedTools() }: AppShellProps) {
             className="max-sm:hidden"
             onClick={() => setExpanded(!expanded)}
           />
-          <nav aria-label={t("breadcrumb.label")} className="min-w-0 text-sm text-text-muted">
+          <nav
+            aria-label={t("breadcrumb.label")}
+            className="min-w-0 shrink text-sm text-text-muted"
+          >
             {current ? (
-              <ol className="flex items-center gap-1">
+              <ol className="flex min-w-0 items-center gap-1">
                 {group ? (
-                  <li className="hidden items-center gap-1 md:flex">
+                  <li className="hidden items-center gap-1 lg:flex">
                     <span>{t(group.labelKey)}</span>
                     <ChevronRight aria-hidden className="size-3.5" />
                   </li>
                 ) : null}
-                <li aria-current="page" className="truncate font-medium text-text">
+                <li aria-current="page" className="min-w-0 truncate font-medium text-text">
                   {t(current.titleKey)}
                 </li>
               </ol>
@@ -94,11 +111,13 @@ export function AppShell({ children, tools = listedTools() }: AppShellProps) {
               </Link>
             )}
           </nav>
-          <div className="flex min-w-0 flex-1 justify-end">
+          <div className="flex min-w-0 flex-1 justify-end max-sm:ml-auto max-sm:flex-none">
             <QuickSearch tools={tools} />
           </div>
           <AppearanceMenu />
-          <ThemeSwitcher />
+          <div className="max-sm:hidden">
+            <ThemeSwitcher />
+          </div>
         </header>
 
         <main
@@ -111,10 +130,19 @@ export function AppShell({ children, tools = listedTools() }: AppShellProps) {
         </main>
       </div>
 
+      <ClientOnly>
+        {() => (
+          <>
+            <BotLayer />
+            <BotLauncher onOpen={() => openSettings("bot")} />
+          </>
+        )}
+      </ClientOnly>
+
       <Dialog
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        title={t("app.name")}
+        title={t("nav.main")}
         placement="left"
       >
         <div data-region="nav" className="min-h-full bg-region-nav">
