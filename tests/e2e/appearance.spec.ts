@@ -47,7 +47,7 @@ test.describe("custom frame colours in a real browser", () => {
     await ready(page);
     const before = await colourOf(page, "main");
 
-    await page.getByRole("button", { name: "Tùy chỉnh màu giao diện" }).click();
+    await page.getByRole("button", { name: "Cài đặt giao diện" }).click();
     await page.getByRole("radio", { name: "Teal" }).check({ force: true });
     await expect(page.getByText("Độ tương phản đạt chuẩn AA")).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-ap-nav", "");
@@ -59,7 +59,7 @@ test.describe("custom frame colours in a real browser", () => {
     await expect(page.locator("html")).toHaveAttribute("data-ap-nav", "");
     expect(await colourOf(page, "section header")).toBe(header);
 
-    await page.getByRole("button", { name: "Tùy chỉnh màu giao diện" }).click();
+    await page.getByRole("button", { name: "Cài đặt giao diện" }).click();
     await page.getByRole("button", { name: "Đặt lại về mặc định" }).click();
     await expect(page.locator("html")).not.toHaveAttribute("data-ap-nav", "");
     expect(await page.evaluate((key) => localStorage.getItem(key), KEY)).toBeNull();
@@ -142,8 +142,8 @@ test.describe("custom frame colours in a real browser", () => {
     await seed(page, { ...DEFAULT_APPEARANCE, base: "#0d9488", navStyle: "solid" });
     await page.goto("tools/json-formatter/");
     await ready(page);
-    await page.getByRole("button", { name: "Tùy chỉnh màu giao diện" }).click();
-    await expect(page.getByRole("group", { name: "Màu giao diện" })).toBeVisible();
+    await page.getByRole("button", { name: "Cài đặt giao diện" }).click();
+    await expect(page.getByRole("group", { name: "Màu gốc" })).toBeVisible();
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
@@ -154,9 +154,7 @@ test.describe("custom frame colours in a real browser", () => {
       ),
     ).toEqual([]);
     // The panel keeps the normal palette even inside the dark navigation.
-    expect(await colourOf(page, '[role="group"][aria-label="Màu giao diện"]')).toBe(
-      "rgb(255, 255, 255)",
-    );
+    expect(await colourOf(page, 'dialog[open], [role="dialog"]')).toBe("rgb(255, 255, 255)");
   });
 
   test("the compare result keeps its colours readable with a custom page colour", async ({
@@ -182,14 +180,14 @@ test.describe("on a narrow screen", () => {
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto("tools/json-formatter/");
     await ready(page);
-    await page.getByRole("button", { name: "Tùy chỉnh màu giao diện" }).click();
-    await expect(page.getByRole("dialog", { name: "Màu giao diện" })).toBeVisible();
+    await page.getByRole("button", { name: "Cài đặt giao diện" }).click();
+    await expect(page.getByRole("dialog", { name: "Cài đặt" })).toBeVisible();
     await page.getByRole("radio", { name: "Tím" }).check({ force: true });
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog", { name: "Màu giao diện" })).toBeHidden();
+    await expect(page.getByRole("dialog", { name: "Cài đặt" })).toBeHidden();
   });
 });
