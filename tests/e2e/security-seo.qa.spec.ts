@@ -20,8 +20,12 @@ test.describe("security on the built output", () => {
     request,
   }) => {
     const headersFile = readFileSync(join(ROOT, "_headers"), "utf8");
-    const headerCsp = headersFile.match(/Content-Security-Policy:\s*(.+)/)![1]!;
-    const header = parseCsp(headerCsp);
+    // With many pages the list of inline-script hashes outgrows one header line (scripts/gen-csp.mjs); the build
+    // then keeps the CSP in the <meta> of every page and sends X-Frame-Options: DENY instead of frame-ancestors.
+    const headerCsp = headersFile.match(/Content-Security-Policy:\s*(.+)/)?.[1];
+    const metaOnly = headerCsp === undefined;
+    if (metaOnly) expect(headersFile).toMatch(/X-Frame-Options:\s*DENY/);
+    const header = parseCsp(headerCsp ?? "");
     for (const path of paths) {
       const response = await request.get(path);
       const html = await response.text();
@@ -29,7 +33,7 @@ test.describe("security on the built output", () => {
       expect(meta, `CSP meta on ${path}`).toBeTruthy();
       const m = parseCsp(meta!);
       // Same served header as _headers (serve.mjs applies it).
-      expect(response.headers()["content-security-policy"]).toBe(headerCsp);
+      if (!metaOnly) expect(response.headers()["content-security-policy"]).toBe(headerCsp);
       for (const [k, v] of header) {
         if (k === "frame-ancestors") continue;
         expect(m.get(k), `${path} ${k}`).toEqual(v);
@@ -41,7 +45,7 @@ test.describe("security on the built output", () => {
       expect(script.join(" ")).not.toMatch(/\*|https?:/);
       expect(m.get("connect-src")).toEqual(["'self'"]);
       expect(m.get("object-src")).toEqual(["'none'"]);
-      expect(header.get("frame-ancestors")).toEqual(["'none'"]);
+      if (!metaOnly) expect(header.get("frame-ancestors")).toEqual(["'none'"]);
     }
     expect(headersFile).toMatch(/X-Content-Type-Options:\s*nosniff/);
     expect(headersFile).toMatch(/Referrer-Policy:/);

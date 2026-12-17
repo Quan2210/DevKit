@@ -25,7 +25,12 @@ test.describe("empty state: invitation text, primary action disabled with a reas
       const generate = page.getByRole("button", { name: "Tạo UUID" });
       const colourTool = slug.startsWith("color-") || slug === "css-gradient";
       // Tools whose first screen is already live (clock, generator, calculator) have no empty state to sample.
-      const liveTool = ["unix-timestamp", "password-generator"].includes(slug);
+      const liveTool = [
+        "unix-timestamp",
+        "password-generator",
+        "timezone-converter",
+        "qr-code",
+      ].includes(slug);
       if (!colourTool && !liveTool && slug !== "uuid-generator") {
         await expect(sample.first(), `${slug} has a sample button`).toBeVisible();
         const clear = page.getByRole("button", { name: "Xóa", exact: true }).first();
