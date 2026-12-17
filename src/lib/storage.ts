@@ -26,6 +26,7 @@ export const STORAGE_KEYS = {
   botAnim: "devkit:v1:bot-anim",
   botContext: "devkit:v1:bot-context",
   botLauncher: "devkit:v1:bot-launcher",
+  tzZones: "devkit:v1:tz-zones",
 } as const;
 
 /** Per-tool draft text lives under this prefix (see lib/drafts.ts). */
