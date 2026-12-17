@@ -1,5 +1,13 @@
 import { ChevronDown } from "lucide-react";
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { cn } from "../../lib/cn";
 
 export interface MenuItem {
@@ -19,7 +27,7 @@ export interface MenuButtonProps {
   emptyLabel?: string;
   /** Icon with a tooltip instead of a labelled button (compact headers). */
   iconOnly?: boolean;
-  /** Align the menu to the right edge of the button (buttons near the right of a panel). */
+  /** Align the menu to the right edge of the button. Without it the menu still flips by itself when it would leave the screen. */
   alignEnd?: boolean;
 }
 
@@ -37,6 +45,18 @@ export function MenuButton({
   const menuId = useId();
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+
+  // A menu opened near the right edge would stick out of the page and add scrollbars: align it to the
+  // button's right edge instead. Measured before paint on the DOM node (the menu mounts on each open).
+  useLayoutEffect(() => {
+    const element = menu.current;
+    if (!open || !element || alignEnd) return;
+    if (element.getBoundingClientRect().right > document.documentElement.clientWidth) {
+      element.style.left = "auto";
+      element.style.right = "0";
+    }
+  }, [open, alignEnd]);
 
   useEffect(() => {
     if (!open) return;
@@ -94,6 +114,7 @@ export function MenuButton({
       </button>
       {open ? (
         <div
+          ref={menu}
           id={menuId}
           role="menu"
           aria-label={label}
