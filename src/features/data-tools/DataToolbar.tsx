@@ -19,6 +19,7 @@ import { Segmented } from "../../components/common/Segmented";
 import { ToolbarButton } from "../../components/common/ToolbarButton";
 import { useT } from "../../i18n/useT";
 import type { Indent, Sort, View } from "./types";
+import { usePaneWide } from "./usePaneWide";
 import { useWide } from "./useWide";
 
 const ICON = "size-4";
@@ -52,12 +53,13 @@ export interface DataToolbarProps {
 export function DataToolbar(props: DataToolbarProps) {
   const t = useT();
   const wide = useWide();
+  const { ref: paneRef, wide: paneWide } = usePaneWide();
   const { title } = props;
 
   const views = (
     <Segmented<View>
       label={`${t("view.label")} · ${title}`}
-      iconOnly={!wide}
+      iconOnly={!wide || !paneWide}
       value={props.view}
       onChange={props.onView}
       options={[
@@ -141,6 +143,7 @@ export function DataToolbar(props: DataToolbarProps) {
 
   return (
     <>
+      <span ref={paneRef} aria-hidden className="hidden" />
       {views}
       {indents}
       {props.tree ? (
