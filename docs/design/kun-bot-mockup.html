@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kun Bot — mockup (chờ duyệt)</title>
+<style>
+  /* Tokens lấy từ src/styles/tokens.css */
+  :root{--bg:#f8fafc;--surface:#fff;--muted:#f1f5f9;--text:#0f172a;--text-muted:#5b6b82;--border:#e2e8f0;--bs:#8391a7;--primary:#4f46e5;--primary-h:#4338ca;--on-primary:#fff;--success:#16a34a;--warning:#d97706;--info:#0284c7}
+  [data-theme=dark]{--bg:#0b1220;--surface:#111a2e;--muted:#1a2540;--text:#e6ecf7;--text-muted:#9fb0c9;--border:#26334f;--bs:#5c6f91;--primary:#818cf8;--primary-h:#a5b4fc;--on-primary:#0b1220}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.5 Inter,system-ui,sans-serif;background:var(--bg);color:var(--text)}
+  h1{font-size:22px;margin:0 0 4px} h2{font-size:15px;margin:0 0 10px}
+  .wrap{max-width:1100px;margin:0 auto;padding:24px 16px 80px}
+  .sub{color:var(--text-muted);margin:0 0 24px}
+  .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px}
+  .sheet{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end}
+  .sheet figure{margin:0;text-align:center;font-size:12px;color:var(--text-muted)}
+  .sheet svg{display:block;margin:0 auto 6px}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  button{font:inherit;min-height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--bs);background:var(--surface);color:var(--text);cursor:pointer}
+  button.p{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+  button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+  ul.spec{margin:0;padding-left:18px;color:var(--text-muted)} ul.spec b{color:var(--text)}
+
+  /* Sân khấu mô phỏng app */
+  .stage{position:relative;height:340px;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--bg)}
+  .stage .top{height:40px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 12px;gap:8px;font-weight:600}
+  .stage .logo{width:22px;height:22px;border-radius:6px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font-size:12px}
+  .stage .ws{position:absolute;top:52px;left:12px;right:12px;bottom:92px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px;color:var(--text-muted)}
+  .stage .status{position:absolute;left:12px;right:12px;bottom:12px;height:40px;background:var(--surface);border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;padding:0 12px;font-size:13px;color:var(--text-muted)}
+  .lane{position:absolute;left:0;right:0;bottom:50px;height:0;pointer-events:none}
+
+  /* ---- BOT ---- */
+  .bot{position:absolute;bottom:0;left:0;width:56px;pointer-events:auto;cursor:pointer;will-change:transform;
+       animation:walk var(--dur,16s) linear infinite}
+  .bot .flip{display:block;animation:face var(--dur,16s) linear infinite}
+  .bot .body{animation:bob .5s ease-in-out infinite}
+  .bot .legL,.bot .legR{transform-origin:50% 0;animation:step .5s ease-in-out infinite}
+  .bot .legR{animation-delay:-.25s}
+  .bot .ant{transform-origin:28px 12px;animation:wob .9s ease-in-out infinite}
+  .bot .eye{transform-origin:center;animation:blink 4s infinite}
+  @keyframes walk{0%{transform:translateX(8px)}48%{transform:translateX(calc(var(--lane) - 64px))}50%{transform:translateX(calc(var(--lane) - 64px))}98%{transform:translateX(8px)}100%{transform:translateX(8px)}}
+  @keyframes face{0%,48%{transform:scaleX(1)}50%,98%{transform:scaleX(-1)}100%{transform:scaleX(1)}}
+  @keyframes bob{50%{transform:translateY(-2px)}}
+  @keyframes step{50%{transform:rotate(22deg)}0%,100%{transform:rotate(-22deg)}}
+  @keyframes wob{50%{transform:rotate(14deg)}}
+  @keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+
+  /* Banner đi theo bot (đuôi băng-rôn) */
+  .tag{position:absolute;bottom:62px;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis;pointer-events:auto;
+       background:var(--surface);color:var(--text);border:1px solid var(--primary);border-radius:12px 12px 12px 2px;padding:6px 8px 6px 12px;font-size:13px;
+       box-shadow:0 6px 18px rgb(15 23 42/.14);display:flex;gap:8px;align-items:center;animation:walk var(--dur,16s) linear infinite;animation-delay:.18s}
+  .tag button{min-height:24px;width:24px;padding:0;border-radius:6px;border:0;background:transparent;color:var(--text-muted)}
+  .tag button:hover{background:var(--muted)}
+  .paused .bot,.paused .tag,.paused .flip,.paused .legL,.paused .legR,.paused .body,.paused .ant{animation-play-state:paused}
+  .still .bot,.still .tag{animation:none;left:16px} .still .tag{left:72px}
+  @media (prefers-reduced-motion:reduce){.bot,.tag,.flip,.legL,.legR,.body,.ant{animation:none!important}.bot{left:16px}.tag{left:72px}}
+  .note{font-size:12px;color:var(--text-muted);margin-top:8px}
+  .mini{position:relative;height:120px;border:1px dashed var(--bs);border-radius:12px;background:var(--bg);overflow:hidden}
+  .mini .bot{left:16px;bottom:12px;animation:none} .mini .tag{left:80px;bottom:46px;animation:none}
+</style>
+</head>
+<body data-theme="light">
+<div class="wrap">
+  <h1>Kun Bot — mockup mascot</h1>
+  <p class="sub">Robot dễ thương đi qua lại ở mép dưới màn hình, kèm banner chữ đi theo. Mockup để duyệt, chưa tích hợp vào app.</p>
+  <div class="bar">
+    <button class="p" id="theme">Đổi sáng / tối</button>
+    <button id="pause">Tạm dừng</button>
+    <button id="still">Chế độ giảm chuyển động</button>
+    <button id="msg">Câu khác</button>
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <h2>1. Bot đang đi trên màn hình (mô phỏng)</h2>
+    <div class="stage" id="stage">
+      <div class="top"><span class="logo">K</span> KunKit <span style="margin-left:auto;font-weight:400;color:var(--text-muted)">Ctrl K</span></div>
+      <div class="ws">Vùng làm việc của tool (bot không bao giờ đi vào đây)</div>
+      <div class="status">Thanh trạng thái · Dữ liệu chỉ xử lý trong trình duyệt</div>
+      <div class="lane" id="lane">
+        <div class="bot" id="bot" role="img" aria-label="Kun, con robot trợ lý"><span class="flip"></span></div>
+        <div class="tag" id="tag"><span id="txt">Mẹo: Ctrl+K mở tìm nhanh mọi tool.</span><button aria-label="Đóng">✕</button></div>
+      </div>
+    </div>
+    <p class="note">Bot đi dọc dải nằm giữa vùng làm việc và thanh trạng thái, quay đầu ở hai mép; banner chạy theo sau ~0,2 giây như dải băng kéo.</p>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>2. Nhân vật & biểu cảm</h2>
+      <div class="sheet" id="sheet"></div>
+    </div>
+    <div class="card">
+      <h2>3. Banner: các loại nội dung</h2>
+      <div style="display:grid;gap:10px">
+        <div class="tag" style="position:static;animation:none;border-color:var(--info)"><span>💡 Mẹo · <b>exp</b> trong JWT tính bằng giây từ 1/1/1970.</span><button aria-label="Đóng">✕</button></div>
+        <div class="tag" style="position:static;animation:none;border-color:var(--primary)"><span>⌨️ Phím tắt · Ctrl+K để nhảy tới tool bất kỳ.</span><button aria-label="Đóng">✕</button></div>
+        <div class="tag" style="position:static;animation:none;border-color:var(--success)"><span>🔒 Riêng tư · Dữ liệu của bạn không rời khỏi trình duyệt.</span><button aria-label="Đóng">✕</button></div>
+        <div class="tag" style="position:static;animation:none;border-color:var(--warning)"><span>☕ Nghỉ chút · Đã làm 1 giờ, uống ngụm nước nhé!</span><button aria-label="Đóng">✕</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>4. Điện thoại (375px): đứng yên + banner</h2>
+      <div class="mini"><div class="bot" style="--dur:0s"><span class="flip"></span></div><div class="tag" style="max-width:230px"><span>Mẹo: vuốt trái/phải để đổi tab.</span><button aria-label="Đóng">✕</button></div></div>
+      <p class="note">Trên màn hẹp bot đứng yên ở góc dưới trái, không chạy ngang.</p>
+    </div>
+    <div class="card">
+      <h2>5. Quy tắc hành vi</h2>
+      <ul class="spec">
+        <li><b>Tần suất:</b> mỗi 90–120 giây một lượt, tối đa 6 lượt/phiên.</li>
+        <li><b>Không làm phiền:</b> không xuất hiện khi đang gõ, đang mở dialog hoặc có lỗi hiện.</li>
+        <li><b>Chạm vào bot:</b> bot dừng, vẫy tay và hiện câu mới; nút ✕ để đóng.</li>
+        <li><b>Tắt được:</b> công tắc "Bot Kun" trong menu Giao diện, nhớ lựa chọn.</li>
+        <li><b>Giảm chuyển động:</b> bot đứng yên, banner hiện tĩnh 8 giây.</li>
+        <li><b>Truy cập:</b> banner dùng <code>role="status"</code> mức lịch sự; bot ẩn khỏi tab order, chỉ nút ✕ là focus được.</li>
+        <li><b>Riêng tư:</b> nội dung có sẵn trong app, không đọc/gửi dữ liệu nhập.</li>
+        <li><b>Z-index:</b> dưới dialog và menu, trên nền trang; không chặn chuột ngoài chính bot và banner.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+  // SVG robot: thân bo tròn, màn hình mặt, ăng-ten, chữ K trên ngực, chân bước.
+  const robot=(o={})=>{const eye=o.eye||'dot',mouth=o.mouth||'smile';
+   const eyes=eye==='dot'?'<g class="eye"><circle cx="21" cy="25" r="3.2" fill="#0f172a"/><circle cx="35" cy="25" r="3.2" fill="#0f172a"/></g>'
+    :eye==='happy'?'<path d="M17 27q4-6 8 0M31 27q4-6 8 0" stroke="#0f172a" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+    :eye==='wow'?'<circle cx="21" cy="25" r="4.4" fill="#0f172a"/><circle cx="35" cy="25" r="4.4" fill="#0f172a"/><circle cx="22" cy="23.6" r="1.4" fill="#fff"/><circle cx="36" cy="23.6" r="1.4" fill="#fff"/>'
+    :'<path d="M16 24h10M30 24h10" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/>';
+   const m=mouth==='smile'?'<path d="M23 33q5 4 10 0" stroke="#0f172a" stroke-width="2.2" fill="none" stroke-linecap="round"/>'
+    :mouth==='o'?'<ellipse cx="28" cy="34" rx="2.6" ry="3" fill="#0f172a"/>':'<path d="M24 34h8" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>';
+   return `<svg viewBox="0 0 56 64" width="${o.w||56}" height="${(o.w||56)*64/56}" aria-hidden="true">
+    <g class="ant"><line x1="28" y1="12" x2="28" y2="4" stroke="#8391a7" stroke-width="2.4" stroke-linecap="round"/><circle cx="28" cy="4" r="3.4" fill="#f59e0b"/></g>
+    <g class="legL"><rect x="17" y="50" width="7" height="12" rx="3.5" fill="#4338ca"/></g>
+    <g class="legR"><rect x="32" y="50" width="7" height="12" rx="3.5" fill="#4338ca"/></g>
+    <g class="body"><rect x="8" y="12" width="40" height="38" rx="14" fill="#4f46e5"/>
+    <rect x="12" y="16" width="32" height="24" rx="10" fill="#e0e7ff"/>${eyes}${m}
+    <circle cx="14.5" cy="32" r="2.6" fill="#fda4af" opacity=".8"/><circle cx="41.5" cy="32" r="2.6" fill="#fda4af" opacity=".8"/>
+    <rect x="3" y="26" width="5" height="10" rx="2.5" fill="#4338ca"/><rect x="48" y="26" width="5" height="10" rx="2.5" fill="#4338ca"/>
+    <text x="28" y="48" text-anchor="middle" font-size="8" font-weight="800" fill="#fff" font-family="Inter,sans-serif">K</text></g></svg>`};
+  document.querySelectorAll('.flip').forEach(e=>e.innerHTML=robot());
+  const sheet=document.getElementById('sheet');
+  [['Bình thường',{}],['Vui',{eye:'happy'}],['Ngạc nhiên',{eye:'wow',mouth:'o'}],['Đang nghĩ',{eye:'line',mouth:'flat'}]]
+   .forEach(([n,o])=>{const f=document.createElement('figure');f.innerHTML=robot({...o,w:84})+n;sheet.append(f)});
+  sheet.querySelectorAll('.legL,.legR,.ant,.body').forEach(e=>e.style.animation='none');
+
+  const lane=document.getElementById('lane'),stage=document.getElementById('stage');
+  const setLane=()=>stage.style.setProperty('--lane',lane.clientWidth+'px');setLane();addEventListener('resize',setLane);
+  const lines=['Mẹo: Ctrl+K mở tìm nhanh mọi tool.','JWT: exp tính bằng giây từ 1/1/1970.','Dữ liệu của bạn không rời khỏi trình duyệt.','Regex dài? Thử bật cờ g và i trước nhé.','Đã làm 1 giờ rồi, uống ngụm nước nhé!'];
+  let i=0;document.getElementById('msg').onclick=()=>{i=(i+1)%lines.length;document.getElementById('txt').textContent=lines[i]};
+  document.getElementById('theme').onclick=()=>{const b=document.body;b.dataset.theme=b.dataset.theme==='dark'?'light':'dark'};
+  document.getElementById('pause').onclick=e=>{stage.classList.toggle('paused');e.target.textContent=stage.classList.contains('paused')?'Tiếp tục':'Tạm dừng'};
+  document.getElementById('still').onclick=()=>stage.classList.toggle('still');
+  document.querySelectorAll('.tag button').forEach(b=>b.onclick=()=>b.parentElement.style.visibility='hidden');
+</script>
+</body>
+</html>

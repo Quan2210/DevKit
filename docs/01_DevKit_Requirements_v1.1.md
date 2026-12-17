@@ -64,6 +64,8 @@ DevKit là website cung cấp các tiện ích thường dùng trong quá trình
 
 **Tổng scope:** 11 tools P0/P1 (4 P0 + 7 P1); 12 tools nếu tính SQL Formatter (P2).
 
+> Các tool và tính năng đề xuất thêm sau v1 nằm ở **§13 (Backlog đề xuất, chưa duyệt)**; chúng không thuộc scope và DoD của v1.
+
 ## 2.2. Quy chuẩn chung cho mọi tool
 
 Mỗi tool cần có: tên + mô tả ngắn; input area phù hợp; output/preview rõ ràng; nút thao tác chính; copy kết quả; clear/reset; loading state (nếu xử lý bất đồng bộ đáng kể); empty state; error state dễ hiểu; responsive; hướng dẫn ngắn hoặc ví dụ đầu vào.
@@ -270,6 +272,142 @@ Không bắt buộc mọi tool phải có đủ hai cột Input/Output; chọn b
 **Tối thiểu nếu triển khai:** nhập SQL; format; chọn indentation; copy; clear; dialect selector nếu thư viện hỗ trợ ổn định.
 
 **Acceptance Criteria:** không đổi ý nghĩa câu SQL trong các trường hợp thư viện hỗ trợ; hiển thị lỗi/giới hạn nếu dialect không hỗ trợ; không chặn tiến độ P0/P1.
+
+## 3.14. Nhóm tool mở rộng (N1–N9) — quy ước chung *(đề xuất 2026-12-16, đã duyệt 2026-12-16)*
+
+Chín tool ở §3.15–3.23 là các mục N1–N9 của §13.1. **Đã duyệt để triển khai theo lô, ngoài scope và DoD của v1** (không chặn release v1); UI/UX ở `docs/design/new-tools-spec.md`; thư viện đã chốt: `yaml`, `smol-toml`, danh sách từ EFF Long Wordlist. Quy ước chung:
+
+- Xử lý hoàn toàn trên client, không request ngoài origin, không lưu nội dung nhập vào storage (chỉ lưu tuỳ chọn hiển thị). Không tool nào tự mở, tải hay "thử" một URL do người dùng nhập.
+- Kết quả cập nhật ngay khi gõ nếu input nhỏ (dưới 200.000 ký tự); lớn hơn thì cần bấm nút chính và hiện nhãn "Kết quả trước đó" (cùng quy tắc JSON/XML).
+- Số ngẫu nhiên chỉ dùng Web Crypto, không dùng `Math.random()`; thiếu Web Crypto thì báo lỗi rõ như §3.4.
+- Mỗi tool có route, metadata SEO, mẫu dữ liệu, trạng thái lỗi/rỗng và phần hướng dẫn riêng như các tool hiện có (§5, §8).
+- Lô triển khai: **Lô 1** = N1, N2, N3; **Lô 2** = N4, N5, N6; **Lô 3** = N7, N8, N9.
+
+## 3.15. Unix Timestamp — P1 (N1, Lô 1)
+
+**Yêu cầu:**
+- *Timestamp → ngày:* nhận số nguyên hoặc thập phân (có dấu âm). Tự nhận đơn vị: |n| < 1e11 giây; < 1e14 mili-giây; < 1e17 micro-giây; còn lại nano-giây; người dùng ghi đè được. Hiển thị: ISO 8601 (UTC), giờ địa phương, múi giờ đã chọn, RFC 2822, và thời điểm tương đối ("3 giờ trước").
+- *Ngày → timestamp:* nhập ISO 8601 hoặc `YYYY-MM-DD HH:mm:ss` kèm chọn múi giờ (IANA); xuất giây và mili-giây.
+- Nút **Bây giờ** cập nhật mỗi giây, có tạm dừng.
+- **Hàng loạt:** dán nhiều dòng (tối đa 5.000) ra bảng; copy cả cột.
+- **Chênh lệch:** hai thời điểm → khoảng cách theo ngày/giờ/phút/giây.
+- Phạm vi hợp lệ theo `Date` (±8,64e15 ms); nano-giây xử lý bằng `BigInt`. Ngoài phạm vi hoặc không phải số thì báo lỗi nêu nguyên nhân.
+
+**Acceptance Criteria:**
+- `0` → `1970-01-01T00:00:00Z`; `1700000000` và `1700000000000` cùng ra `2023-11-14T22:13:20Z`; `2147483648` → `2038-01-19T03:14:08Z`; `-1` hợp lệ.
+- `Asia/Ho_Chi_Minh` hiển thị `+07:00`.
+- Giờ không tồn tại (nhảy DST) được dời tới theo độ dài khoảng nhảy; giờ trùng (lùi DST) lấy lần xảy ra sớm hơn; cả hai đều được nêu rõ trong thông báo, không âm thầm đoán.
+- Đổi đơn vị hoặc múi giờ thì kết quả cập nhật ngay; chuỗi rác không làm crash.
+
+**Ngoài phạm vi:** lịch chọn ngày nhiều tháng, đếm ngược, định dạng tuỳ biến kiểu strftime (hoãn).
+
+## 3.16. URL Encode/Decode & Parser — P1 (N2, Lô 1)
+
+**Yêu cầu:**
+- *Encode/Decode* với ba kiểu: **Component** (`encodeURIComponent`), **Cả URL** (`encodeURI`), **Form** (`application/x-www-form-urlencoded`: khoảng trắng ↔ `+`). Decode báo lỗi kèm vị trí khi gặp `%` sai; nhắc khi chuỗi có vẻ bị encode hai lần.
+- *Parser:* nhập URL tuyệt đối; tách scheme, user/password, host, port, path, query, hash. Query là bảng key=value **giữ thứ tự và key trùng**, sửa/thêm/xóa được, tự dựng lại URL. URL tương đối thì báo cần dạng tuyệt đối.
+- Chuỗi hiển thị dưới dạng **văn bản, không phải link bấm được**, và không bao giờ được tải; user/password hiển thị kèm cảnh báo không nên dán credential thật.
+
+**Acceptance Criteria:**
+- `a b&c=d` → Component `a%20b%26c%3Dd`; `xin chào` → `xin%20ch%C3%A0o`; Form: `a b` → `a+b`, decode `a+b` → `a b`.
+- Decode `%E0%A4%A` báo lỗi và vị trí; không crash.
+- `?a=1&a=2&b=` giữ đủ hai key `a`, thứ tự không đổi, `b` rỗng vẫn hiện.
+- Không có request nào phát sinh khi parse URL (kiểm bằng Network).
+
+## 3.17. Hash Generator — P1 (N3, Lô 1)
+
+**Yêu cầu:**
+- Thuật toán: MD5, SHA-1, SHA-256, SHA-384, SHA-512. SHA dùng Web Crypto; MD5 dùng cài đặt trong repo hoặc thư viện nhỏ (quyết định ở System Design). Ghi chú rõ MD5 và SHA-1 **không an toàn cho mục đích bảo mật**.
+- Đầu vào: văn bản (UTF-8) hoặc tệp (giới hạn đề xuất 100 MB, đọc cục bộ). Hiển thị cùng lúc hash của mọi thuật toán.
+- **HMAC** với khoá (văn bản hoặc hex).
+- Đầu ra hex (thường/hoa) hoặc Base64; ô **so sánh** với hash người dùng dán, báo khớp/không khớp (không phân biệt hoa thường với hex).
+
+**Acceptance Criteria (vector chuẩn):**
+- MD5(`""`) = `d41d8cd98f00b204e9800998ecf8427e`; MD5(`abc`) = `900150983cd24fb0d6963f7d28e17f72`.
+- SHA-1(`abc`) = `a9993e364706816aba3e25717850c26c9cd0d89d`.
+- SHA-256(`abc`) = `ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad`.
+- HMAC-SHA256, khoá `key`, nội dung `The quick brown fox jumps over the lazy dog` = `f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8`.
+- Tệp quá giới hạn báo lỗi rõ, giữ nguyên trạng thái trước; Unicode băm theo UTF-8.
+
+## 3.18. Regex Tester — P1 (N4, Lô 2)
+
+**Yêu cầu:**
+- Ô pattern + cờ `d g i m s u y`; ô văn bản thử. Tô các match ngay trong văn bản (có số thứ tự, không chỉ dùng màu); danh sách match với vị trí, độ dài, nhóm bắt (kể cả nhóm đặt tên).
+- Chế độ **thay thế**: chuỗi thay thế hỗ trợ `$1`, `$&`, `$<tên>`; xem trước kết quả.
+- Chạy trong **Web Worker có timeout 1 giây**; quá hạn thì dừng worker và báo có thể do backtracking quá mức. Tối đa 1.000 match và văn bản 1 MB.
+- Ghi rõ đây là regex của **JavaScript**, không phải PCRE/Python. Có bảng tra cú pháp nhanh và vài mẫu (email, URL, IPv4, UUID, ngày ISO).
+- *Giai đoạn 2 của tool:* giải thích pattern theo từng token.
+
+**Acceptance Criteria:**
+- `(\d+)-(?<n>\w+)` trên `12-ab 7-z` ra 2 match với nhóm 1 và nhóm `n` đúng.
+- Pattern khớp chuỗi rỗng không gây vòng lặp vô hạn.
+- `(a+)+$` trên chuỗi `aaaa…ab` đủ dài bị dừng bởi timeout, UI vẫn phản hồi, không treo tab.
+- Pattern sai cú pháp hiện thông báo của engine kèm gợi ý; cờ không hợp lệ bị từ chối.
+
+## 3.19. Data Converter (JSON ↔ YAML / CSV / TOML) — P1 (N5, Lô 2)
+
+**Yêu cầu:**
+- Chọn định dạng nguồn và đích trong JSON, YAML, TOML, CSV; một ô nhập, một ô kết quả, có nút Đổi chiều. XML **chưa** nằm trong tool này (XML ↔ JSON thuộc tính năng của XML Formatter, §13.2).
+- Tuỳ chọn: thụt lề; CSV: dấu phân cách (`,` `;` Tab `|`), dòng tiêu đề, suy kiểu giá trị (số/boolean/null) khi CSV → JSON, cách xử lý đối tượng lồng nhau khi JSON → CSV (làm phẳng theo đường dẫn hoặc giữ nguyên dạng chuỗi JSON).
+- **Báo cáo mất thông tin** sau mỗi lần chuyển: comment YAML bị bỏ, `null` không có trong TOML, mảng không đồng nhất khi sang CSV, số vượt độ chính xác (như §3.1).
+- CSV theo RFC 4180: trường có dấu nháy, dấu phân cách và xuống dòng trong trường, BOM, CRLF. TOML gốc phải là bảng (table). Giới hạn đề xuất 5 MB.
+
+**Acceptance Criteria:**
+- JSON → YAML → JSON cho kết quả tương đương với mẫu chuẩn (khoá, kiểu, thứ tự mảng).
+- CSV có trường `"a,b"` và trường chứa xuống dòng được đọc đúng và xuất lại đúng.
+- JSON chứa `null` sang TOML báo lỗi rõ vị trí thay vì xuất sai.
+- Input lỗi cú pháp ở định dạng nguồn nêu dòng/cột; giữ kết quả hợp lệ trước đó có nhãn.
+
+## 3.20. Cron Parser — P2 (N6, Lô 2)
+
+**Yêu cầu:**
+- Nhận cron 5 trường (phút giờ ngày tháng thứ) và tuỳ chọn 6 trường có giây; hỗ trợ `*`, `,`, `-`, `/`, tên tháng/thứ (JAN, MON), và `@hourly @daily @weekly @monthly @yearly`.
+- **Giải thích bằng tiếng Việt**; liệt kê **10 lần chạy kế tiếp** theo múi giờ chọn (mặc định múi giờ thiết bị), kèm thời điểm tương đối.
+- **Trình dựng**: chọn từng trường bằng UI, sinh ra biểu thức, và ngược lại.
+- Khi cả "ngày trong tháng" và "thứ" đều bị giới hạn thì áp dụng quy tắc OR của Vixie cron và nói rõ trong phần giải thích.
+- Không hỗ trợ cú pháp Quartz (`L`, `W`, `#`, `?`) ở bản đầu; gặp thì báo "chưa hỗ trợ" thay vì giải thích sai.
+
+**Acceptance Criteria:**
+- `*/15 * * * *` → "Mỗi 15 phút"; `0 9 * * 1-5` → "Lúc 09:00, từ thứ Hai đến thứ Sáu".
+- `61 * * * *` báo "phút phải từ 0 đến 59"; thiếu/thừa trường báo số trường đúng.
+- `0 0 31 2 *` báo "không có lần chạy nào trong 5 năm tới", không treo.
+- Lần chạy kế tiếp đúng qua thời điểm đổi DST ở múi giờ có DST.
+
+## 3.21. Case Converter — P2 (N7, Lô 3)
+
+**Yêu cầu:** chuyển giữa camelCase, PascalCase, snake_case, kebab-case, CONSTANT_CASE, Title Case, Sentence case, dot.case, và **slug** (kebab-case, bỏ dấu tiếng Việt, `đ` → `d`). Có chế độ xử lý từng dòng. Tách từ theo dấu phân cách, ranh giới chữ hoa/thường và cụm viết tắt; chữ số dính với từ đứng trước.
+
+**Acceptance Criteria:**
+- `HTTPServerError` → snake `http_server_error`; `hello_world-foo bar` → camel `helloWorldFooBar`; `version2Beta` → snake `version2_beta`.
+- `Xin chào thế giới` → slug `xin-chao-the-gioi`.
+- Dán 100 dòng ở chế độ từng dòng thì giữ nguyên số dòng; dòng trống giữ nguyên.
+
+## 3.22. Number Base Converter — P2 (N8, Lô 3)
+
+**Yêu cầu:**
+- Chuyển nhị phân, bát phân, thập phân, thập lục phân (và cơ số tuỳ ý 2–36) bằng `BigInt`; nhận tiền tố `0x`, `0b`, `0o`; bỏ qua `_` và khoảng trắng; nhóm chữ số khi hiển thị.
+- Số âm: hiển thị dạng dấu trừ và dạng bù hai theo độ rộng 8/16/32/64 bit tự chọn. Hiển thị bit cho giá trị tới 64 bit.
+- Tab **Đơn vị dung lượng**: B, KB, MB, GB, TB (hệ 1000) và KiB, MiB, GiB, TiB (hệ 1024).
+- Chỉ số nguyên (số thực IEEE 754 ngoài phạm vi). Giới hạn 1.000 chữ số.
+
+**Acceptance Criteria:**
+- `255` → `0xFF`, `0b11111111`, `0o377`; `-1` ở 8 bit bù hai → `0xFF`; `2^64` xử lý đúng không mất độ chính xác.
+- `12G` ở hệ 16 báo chữ số không hợp lệ và vị trí; `0.1` báo "chỉ nhận số nguyên".
+- 1 GiB = 1.073.741.824 B; 1 GB = 1.000.000.000 B.
+
+## 3.23. Password & Random String Generator — P2 (N9, Lô 3)
+
+**Yêu cầu:**
+- Ba chế độ: **Mật khẩu** (độ dài 8–128, mặc định 20; chữ thường/hoa/số/ký hiệu; loại ký tự dễ nhầm `0O1lI`; bắt buộc có ít nhất một ký tự mỗi nhóm đã chọn), **Passphrase** (3–10 từ, dấu nối, viết hoa, thêm số), **Chuỗi ngẫu nhiên** (hex, Base64URL, hoặc bộ ký tự tuỳ chọn).
+- Tạo 1–20 giá trị một lần; copy từng giá trị và copy tất cả; hiển thị **entropy (bit)** và nhãn độ mạnh chỉ dựa trên entropy, kèm lưu ý đây không phải đánh giá an toàn tuyệt đối.
+- Chỉ `crypto.getRandomValues`, chọn đều bằng **rejection sampling** (không dùng phép chia lấy dư gây lệch). Không lưu, không có lịch sử.
+- Passphrase dùng **EFF Long Wordlist** (7.776 từ) đóng gói cùng trang, chỉ tải khi mở chế độ này; mặc định 6 từ, dấu nối `-`; giấy phép CC BY 3.0 nên phải ghi nguồn trong trang (đã duyệt 2026-12-16).
+
+**Acceptance Criteria:**
+- Mọi ký tự thuộc bộ ký tự đã chọn; luôn có đủ mỗi nhóm bắt buộc; độ dài đúng.
+- Test với `getRandomValues` giả trả giá trị vượt ngưỡng cho thấy giá trị đó bị loại (không lệch).
+- Entropy = độ dài × log2(kích thước bộ ký tự) hiển thị đúng; thiếu Web Crypto thì báo lỗi, không dùng `Math.random()`.
+- Tải lại trang không còn mật khẩu nào trong storage hay URL.
 
 ---
 
@@ -527,6 +665,64 @@ Thực hiện theo *UI/UX Design Workflow* trong Design System §2: dùng skill 
 10. Báo cáo rõ: đã làm, chưa làm, kết quả kiểm thử, rủi ro còn lại.
 
 **Quy tắc quan trọng:** nếu requirement mâu thuẫn với cấu trúc/behavior hiện tại của repo, dừng ở bước phân tích và nêu lựa chọn; không âm thầm quyết định thay đổi lớn.
+
+---
+
+# 13. Backlog đề xuất mở rộng — *(đề xuất 2026-12-16, chưa duyệt)*
+
+**Trạng thái:** Proposed. Mục này chỉ ghi nhận ý tưởng để chọn việc; **không** thuộc scope hay DoD của v1. Mỗi mục khi được chọn phải được tách thành requirement riêng (mục 3.x), qua *UI/UX Design Workflow* (Design System §2) và được duyệt trước khi code.
+
+**Nguồn:** kiểm kê tính năng hiện có từ code (registry, i18n, dependency) đối chiếu với các bộ công cụ cùng loại (DevToys, CyberChef, IT-Tools, jwt.io, các bộ chuyển đổi timestamp và UUID/ULID).
+
+**Ràng buộc chung cho mọi mục:** xử lý hoàn toàn trên client, không request ngoài origin, không backend (§1.2); mọi tool mới dùng chung layout, editor, thông báo lỗi và đạt WCAG AA; mọi dependency mới phải được duyệt riêng; sinh số ngẫu nhiên bằng Web Crypto, không dùng `Math.random()`.
+
+## 13.1. Tool mới
+
+| # | Tool | Nhóm | Tính năng chính | Lô |
+|---|---|---|---|---|
+| N1 | **Unix Timestamp** | Developer | Hai chiều timestamp ↔ ngày; tự nhận giây/mili-giây; chọn múi giờ; xuất ISO 8601, RFC 2822; nút "Now" chạy live; dán cả cột để chuyển hàng loạt; tính chênh lệch hai thời điểm | 1 |
+| N2 | **URL Encode/Decode + Parser** | Encoding | Encode theo component hoặc cả URL; tách scheme/host/path/query/hash; sửa query dạng bảng key=value; dựng lại URL | 1 |
+| N3 | **Hash Generator** | Encoding | MD5, SHA-1/256/384/512; HMAC với secret; hash văn bản và file; so sánh hash. SHA dùng Web Crypto; MD5 cần thư viện nhỏ (cần duyệt) | 1 |
+| N4 | **Regex Tester** | Developer | Tô match và capture group; cờ `g i m s u`; chế độ thay thế; giải thích pattern; mẫu có sẵn; timeout chống ReDoS (chạy trong worker) | 2 |
+| N5 | **Data Converter (JSON ↔ YAML/CSV/XML/TOML)** | Data | Chuyển đổi qua lại; tuỳ chọn delimiter, header; báo rõ phần mất thông tin khi chuyển. Cần thư viện YAML/TOML (cần duyệt) | 2 |
+| N6 | **Cron Parser** | Developer | Giải thích bằng tiếng Việt; 10 lần chạy kế tiếp; cron 5 và 6 trường; chọn múi giờ; trình dựng cron bằng UI | 2 |
+| N7 | **Case Converter** | Writing | camelCase, PascalCase, snake_case, kebab-case, CONSTANT_CASE, Title Case, sentence case; xử lý danh sách nhiều dòng | 3 |
+| N8 | **Number Base Converter** | Developer | Bin/Oct/Dec/Hex dùng BigInt; xem bit; tuỳ chọn đổi đơn vị byte | 3 |
+| N9 | **Password / Random String** | Generator | Độ dài, bộ ký tự, loại ký tự dễ nhầm, passphrase; ước lượng entropy; chỉ dùng `crypto.getRandomValues` | 3 |
+| N10 | SQL Formatter | Developer | Đã có trong §3.11 (P2); giữ nguyên | — |
+| N11 | Lorem ipsum, QR Code | Generator | Ý tưởng thấp ưu tiên | — |
+
+Lô 1 là giá trị cao, chi phí thấp; lô 2 nối với những gì đã có (JWT, JSON); lô 3 là phần còn lại.
+
+## 13.2. Tính năng bổ sung cho tool hiện có
+
+| Tool | Tính năng đề xuất | Ưu tiên đề xuất |
+|---|---|---|
+| **JSON** | Tự sửa JSON lỗi (comment, dấu phẩy thừa, nháy đơn, JSON5); escape/unescape chuỗi JSON; xuất CSV/YAML từ dạng Bảng; JSON → TypeScript interface; kiểm tra theo JSON Schema; flatten/unflatten; hỗ trợ JSON Lines | Cao |
+| **XML** | XML ↔ JSON; truy vấn XPath; dạng Cây; kiểm tra theo XSD | Trung bình |
+| **JWT** | **Xác minh chữ ký** (HS256/384/512 bằng secret; RS/ES/PS bằng PEM hoặc JWK, dán JWKS thủ công, không tự tải JWKS từ URL vì sẽ phát sinh request ngoài); **tạo/ký JWT** để test; cảnh báo `alg: none`; chú thích claim chuẩn (`iss`, `sub`, `aud`…); mở payload trong JSON Formatter | Cao |
+| **Base64** | File/ảnh ↔ Base64; data URI; xem trước ảnh và tải về; xuất/nhập hex; ngắt dòng 76 ký tự (MIME) | Cao |
+| **UUID** | v7 (RFC 9562), v1, v5; ULID, NanoID; tuỳ chọn viết hoa/bỏ gạch ngang/ngoặc nhọn; kiểm tra và phân tích UUID dán vào (đọc timestamp từ v7/ULID); UUID nil/max | Cao |
+| **Markdown** | Mermaid, KaTeX, front matter YAML, xuất PDF/in, chèn bảng nhanh (nay đang ở "Ngoài phạm vi" của §3.10; nếu làm phải giữ quy tắc không request ra ngoài) | Trung bình |
+| **Text Compare** | Xuất unified diff (`.patch`); copy diff; chấp nhận/bỏ từng hunk (đang hoãn ở §3.12); bỏ qua dòng trống; tiện ích sort/dedupe/trim dòng; báo khác biệt chỉ ở line ending | Trung bình |
+| **Color Picker** | Thêm OKLCH, LAB/LCH, HSV/HWB và tên màu CSS (dependency `culori` đã có) | Trung bình |
+| **Color Palette** | Xuất Tailwind config, SCSS, JSON/design token; thang shade 50–950 từ một màu; mô phỏng mù màu | Trung bình |
+| **Color Contrast** | Thêm APCA bên cạnh WCAG 2.x; kiểm tra hàng loạt nhiều cặp màu; mô phỏng mù màu | Thấp |
+| **CSS Gradient** | Conic và repeating gradient; kéo điểm màu trên thanh; dán CSS để chỉnh tiếp; xuất Tailwind; nội suy OKLCH | Thấp |
+
+## 13.3. Tính năng chung
+
+- **Chuyển dữ liệu giữa các tool** ("Mở trong…"): JWT payload → JSON, Base64 giải mã → JSON, timestamp trong JWT → Unix Timestamp. Dữ liệu chỉ truyền trong bộ nhớ phiên, không ghi đĩa mặc định.
+- **PWA / dùng offline:** hợp với cam kết "dữ liệu không rời khỏi máy"; cần quyết định cache và cập nhật phiên bản ở bước thiết kế.
+- **Yêu thích và gần đây** trên Home và Quick Search (chỉ lưu id tool, không lưu nội dung).
+- **Chia sẻ trạng thái qua URL hash** (phần sau `#` không gửi lên server), có giới hạn kích thước và cảnh báo khi dữ liệu nhạy cảm.
+- **Bản tiếng Anh:** hiện chỉ có catalog `vi`; kiến trúc i18n đã sẵn sàng thêm locale.
+
+## 13.4. Việc cần xác nhận trước khi chọn
+
+- **HTML Preview** đã được thêm vào PRD (§3.13, P2) và đang được triển khai ở một nhánh làm việc khác; không còn là điểm cần xác nhận. Tool này không thuộc backlog §13.
+- Yêu cầu chi tiết của N1–N9 nằm ở §3.14–3.23 (chờ duyệt); UI/UX ở `docs/design/new-tools-spec.md`.
+- Ước lượng công sức, dependency mới (MD5, YAML/TOML, cron, Mermaid/KaTeX) và ảnh hưởng tới bundle size/CSP (§4.2) chưa được đánh giá; làm ở bước System Design khi mục được chọn.
 
 ---
 
