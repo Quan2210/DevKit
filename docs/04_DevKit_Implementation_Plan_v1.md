@@ -565,3 +565,13 @@ Chọn **phương án A** (React Router framework mode + prerender). Đã chạy
 * **Đã sửa:** tìm nhanh và lọc trang chủ không phân biệt dấu ("mau" ra "Màu"); lỗi parse JSON/XML hiện nguyên nhân bằng tiếng Việt (lỗi lạ giữ nguyên văn); UUID có sẵn 1 giá trị khi vào trang; JWT bỏ tiền tố "Bearer"; Base64 giải mã thường tự nhận Base64URL; query `$regex` của JSON từ chối nhóm lặp lồng nhau như `(a+)+` (trước đó có thể treo tab); `diffJson` giữ đúng giới hạn 500; nhóm điều hướng "Thời gian" và "Lập trình"; skip link không ghi `#main` vào URL; vitest `testTimeout` 15 giây.
 * **Giới hạn đã biết:** bộ lọc ReDoS chỉ chặn nhóm lặp lồng nhau, không chặn mọi dạng backtrack (như `(a|a)+`); muốn chặn hết cần chạy query trong Worker có timeout.
 * **Chưa làm:** toolbar JSON Formatter chưa có nhãn chữ; thống kê Text Compare đếm theo khối; HTML Preview "Máy tính" ở chế độ chia đôi vẫn kích hoạt giao diện mobile; xác minh chữ ký JWT, UUID v7/ULID, XPath, OKLCH và thang shade; `generateHarmony` với NaN trả danh sách rỗng (UI không chạm tới).
+
+### D.12 Lô 4: String Escape, List Utilities, Time Zone Converter, QR Code (2026-12-17)
+
+* **Làm:** bốn tool mới (PRD §3.24–3.27), mỗi tool một subagent trong worktree riêng `feat/more-tools`; JSON Diff theo cấu trúc và JSON → TypeScript đã có trong JSON Formatter nên không làm lại.
+* **Review code vòng 1:** REQUEST CHANGES (F1 ReDoS List Utilities, F2 thiếu tài liệu); đã sửa F1 (Worker + timeout), F3 (bảng entity HTML), F4 (đầu vào lớn ngoài luồng chính), F5–F8 và bổ sung PRD, Design System §12, plan này.
+* **Giới hạn đã biết:** QR Code chưa quét bằng đầu đọc thật (bộ đọc trong test do chính tool viết; mã định dạng/phiên bản và dung lượng đối chiếu bảng chuẩn); giờ làm việc Time Zone cố định 09–18, không xét cuối tuần/ngày lễ; HTML entity tên chỉ là bảng tĩnh.
+* **Review vòng 2, vòng 3 và QA độc lập lượt 2:** không có HIGH/Major. Review vòng 3: APPROVE WITH MINOR FIXES. QA: PASS WITH KNOWN ISSUES. UI vẫn chưa được chủ dự án duyệt. QR chưa quét bằng camera thật, nhưng đã giải mã đúng bằng jsQR, zxing-cpp, OpenCV và một phép kiểm cấu trúc ma trận.
+* **CSP chuyển sang meta-only:** với 28 trang và 34 hash, CSP vượt `HEADER_CSP_MAX=1900` nên build chuyển sang chỉ dùng thẻ meta kèm `X-Frame-Options: DENY` (phương án dự phòng K11 của Plan 1.14b). Nghĩa là bản deploy Cloudflare không còn CSP ở HTTP header.
+* **QR chế độ Byte UTF-8 không chèn ECI:** đa số đầu đọc tự nhận UTF-8. Cần quét thử trên thiết bị thật với mẫu tiếng Việt và Wi-Fi có mật khẩu toàn số.
+* **Việc riêng ngoài diff:** ô trắng cạnh nút giao diện ở 375px và tiêu đề tool bị cắt ở 768px là lỗi có sẵn ở header (JSON Formatter, Password Generator cũng bị); cần xử lý riêng.

@@ -14,6 +14,8 @@ export const DRAFT_TOOLS = [
   "text-compare:modified",
   "regex",
   "case-converter",
+  "list-utilities",
+  "string-escape",
   "data-converter",
   "url-encoder",
   "base64",

@@ -486,6 +486,64 @@ export const viGuides: Record<string, GuideBlock[]> = {
       text: "Vì sao 0 0 31 2 * không bao giờ chạy? Tháng 2 không có ngày 31, nên không có thời điểm nào khớp.",
     },
   ],
+  "string-escape": [
+    { type: "h2", text: "Cách dùng" },
+    {
+      type: "ul",
+      items: [
+        "Chọn định dạng (JSON, JavaScript, HTML, URL, Unicode, SQL, CSV hoặc Regex) và chiều Escape hoặc Unescape. Kết quả hiện ngay khi gõ.",
+        "Đổi chiều lấy kết quả làm đầu vào và lật chiều, tiện để kiểm tra một vòng escape rồi unescape có trả về đúng chuỗi ban đầu không.",
+        "JSON và JavaScript: bật Dấu nháy bao ngoài để thêm cặp nháy khi escape, hoặc bỏ cặp nháy khi unescape. JavaScript có ba kiểu nháy: kép, đơn và template.",
+        "HTML: mặc định chỉ đổi & < > \" '. Chọn Cả ký tự ngoài ASCII để đổi mọi ký tự ngoài ASCII thành &#x...;. Ký tự surrogate lẻ được thay bằng U+FFFD (&#xFFFD;).",
+        "URL: Component mã hóa cả / ? # & =; Cả URL giữ nguyên các ký tự cấu trúc của URL.",
+        "Unicode: \\uXXXX (cặp surrogate cho emoji) hoặc \\u{...}; tùy chọn Chỉ ký tự ngoài ASCII giữ nguyên chữ Latin cơ bản.",
+        "SQL gấp đôi nháy đơn, CSV gấp đôi nháy kép, Regex thêm \\ trước các ký tự đặc biệt.",
+      ],
+    },
+    { type: "h2", text: "Khi unescape lỗi" },
+    {
+      type: "p",
+      text: "Chuỗi escape sai (\\u thiếu chữ số hex, dấu \\ cuối chuỗi, entity lạ, nháy lẻ…) được báo kèm dòng và cột. Kết quả hợp lệ gần nhất vẫn giữ lại bên phải.",
+    },
+    { type: "h2", text: "Giới hạn" },
+    {
+      type: "ul",
+      items: [
+        "HTML chỉ nhận một bộ entity tên thông dụng; entity số (&#233; hay &#xE9;) nhận đầy đủ.",
+        "Regex unescape chỉ bỏ dấu \\ trước ký tự đặc biệt; các chuỗi như \\d hoặc \\n được giữ nguyên.",
+        "Mọi thứ xử lý ngay trong trình duyệt, không gửi đi đâu.",
+      ],
+    },
+  ],
+  "list-utilities": [
+    { type: "h2", text: "Cách dùng" },
+    {
+      type: "ul",
+      items: [
+        "Dán danh sách mỗi dòng một mục vào ô bên trái; kết quả hiện ngay ở ô bên phải, kèm số dòng.",
+        "Bật các bước cần dùng. Bước đã bật luôn chạy từ 1 đến 8 theo đúng thứ tự đánh số, bất kể bạn bật trước hay sau: tách, cắt khoảng trắng, bỏ dòng trống, lọc, loại trùng, sắp xếp, tiền tố/hậu tố/đánh số, rồi nối. Dòng “Thứ tự áp dụng” cho biết các bước đang chạy.",
+        "Loại trùng giữ lần xuất hiện đầu tiên; có thể chỉ giữ mục xuất hiện đúng một lần, hoặc chỉ hiện các mục bị trùng (mỗi mục một lần).",
+        "Sắp xếp có A → Z, Z → A, tự nhiên (file2 trước file10), theo độ dài, ngẫu nhiên (Web Crypto, bấm Trộn lại để trộn lần khác) và đảo ngược.",
+        "Phân biệt hoa thường và Bỏ dấu tiếng Việt chỉ ảnh hưởng cách so sánh (lọc, loại trùng, sắp xếp); chữ trong kết quả không bị đổi.",
+        "Tách một dòng thành nhiều dòng (ví dụ a, b, c) rồi nối lại thành một dòng bằng dấu bạn chọn.",
+        "Dùng kết quả đưa kết quả vào ô nhập để xử lý tiếp.",
+      ],
+    },
+    { type: "h2", text: "Giới hạn" },
+    {
+      type: "ul",
+      items: [
+        "Regex dùng cú pháp JavaScript. Mẫu quá dài (hơn 200 ký tự) hoặc có nhóm lặp lồng nhau như (a+)+ bị chặn ngay. Lọc regex chạy trong một luồng nền riêng; nếu một mẫu chạy quá 2 giây (ví dụ (a|a)*$ trên dòng dài) thì luồng đó bị dừng hẳn, báo lỗi và giữ kết quả trước đó, trang không bị treo. Khi bật Bỏ dấu tiếng Việt, cả dòng và mẫu regex đều được bỏ dấu (khoảng ký tự có dấu như [à-ỹ] cũng bị bỏ dấu theo, nên hãy tránh dùng chung).",
+        "Xuống dòng kiểu Windows (CRLF) được chuẩn hóa thành xuống dòng thường. Một dấu xuống dòng ở cuối không tính là thêm một dòng.",
+        "Danh sách rất lớn (từ khoảng 200 000 ký tự) được xử lý ở luồng nền nên ô nhập vẫn gõ được; trong lúc chờ, ô kết quả vẫn hiện kết quả trước đó. Dữ liệu được xử lý ngay trong trình duyệt, không gửi đi đâu.",
+      ],
+    },
+    { type: "h2", text: "Câu hỏi thường gặp" },
+    {
+      type: "p",
+      text: "Vì sao “Hà Nội” và “Ha Noi” không bị coi là trùng? Vì mặc định dấu được tính; bật Bỏ dấu tiếng Việt để so sánh bỏ qua dấu.",
+    },
+  ],
   "case-converter": [
     { type: "h2", text: "Cách dùng" },
     {
@@ -535,6 +593,32 @@ export const viGuides: Record<string, GuideBlock[]> = {
     {
       type: "p",
       text: "1 GB và 1 GiB khác nhau thế nào? 1 GB là 1.000.000.000 byte (hệ 1000), 1 GiB là 1.073.741.824 byte (hệ 1024).",
+    },
+  ],
+  timezone: [
+    { type: "h2", text: "Cách dùng" },
+    {
+      type: "ul",
+      items: [
+        "Nhập ngày giờ gốc (ví dụ 2026-03-09 14:00 hoặc 09/03/2026 14:00) và chọn múi giờ gốc, hoặc bấm Bây giờ. Mỗi hàng bên dưới là cùng một thời điểm ở một múi giờ khác: giờ địa phương, ngày, độ lệch UTC và viết tắt múi giờ.",
+        "Thêm múi giờ bằng ô tìm theo tên thành phố hoặc tên IANA, hoặc bấm các múi giờ gợi ý. Danh sách được nhớ trên thiết bị này; chỉ lưu tên múi giờ, không lưu ngày giờ bạn nhập.",
+        "Hàng có dấu +1 ngày hoặc -1 ngày nghĩa là ở đó đã sang ngày khác so với múi giờ gốc. Sao chép từng hàng thành một dòng như “Hà Nội 14:00 (UTC+7)”, hoặc Sao chép tất cả thành đoạn văn bản dán vào lịch, chat; có cả dạng ISO 8601 kèm offset.",
+        "Thanh giờ làm việc vẽ giờ hành chính 09:00–18:00 của từng múi giờ trên trục 24 giờ của ngày ở múi giờ gốc, và liệt kê các khung giờ mà mọi múi giờ đều đang trong giờ làm việc để chọn giờ họp.",
+      ],
+    },
+    { type: "h2", text: "Giới hạn" },
+    {
+      type: "ul",
+      items: [
+        "Chuyển giờ mùa hè (DST) theo dữ liệu múi giờ của trình duyệt. Giờ không tồn tại (đồng hồ nhảy tới) được dời tới sau khoảng nhảy; giờ lặp hai lần (đồng hồ lùi lại) lấy lần đầu. Công cụ báo rõ khi ngày được chọn có chuyển giờ hoặc giờ bị lặp.",
+        "Giờ làm việc cố định 09:00–18:00 mỗi ngày, chưa tính cuối tuần, ngày lễ hay giờ nghỉ trưa.",
+        "Giờ theo múi giờ chỉ hiển thị cho các năm từ 1000 đến 9999. Dữ liệu được xử lý ngay trong trình duyệt, không gửi đi đâu.",
+      ],
+    },
+    { type: "h2", text: "Câu hỏi thường gặp" },
+    {
+      type: "p",
+      text: "Vì sao có múi giờ lệch 30 hoặc 45 phút? Một số nơi như Ấn Độ (UTC+5:30) hay Nepal (UTC+5:45) chọn độ lệch không tròn giờ; công cụ hiển thị đúng độ lệch đó.",
     },
   ],
   password: [
@@ -587,6 +671,8 @@ for (const id of [
   "text-compare",
   "regex",
   "case-converter",
+  "list-utilities",
+  "string-escape",
   "data-converter",
   "url-encoder",
   "base64",
@@ -598,10 +684,44 @@ for (const id of [
   "hash",
   "password",
   "case-converter",
+  "list-utilities",
+  "string-escape",
   "data-converter",
   "regex",
   "cron",
+  "timezone",
   "number-base",
 ]) {
   viGuides[id]?.push(...SHARE_NOTE);
 }
+
+// QR Code Generator: added after the shared notes so it can reuse SHARE_NOTE. It is deliberately not in
+// the draft list above (nothing typed here is ever remembered, least of all a Wi-Fi password).
+viGuides["qr-code"] = [
+  { type: "h2", text: "Cách dùng" },
+  {
+    type: "ul",
+    items: [
+      "Chọn loại nội dung: Văn bản, URL, Wi-Fi, Email, Điện thoại hoặc Danh thiếp (vCard), điền các ô; mã QR cập nhật ngay khi bạn gõ.",
+      "Mức sửa lỗi L, M, Q, H cho phép mã vẫn đọc được khi bị bẩn hoặc che một phần (khoảng 7%, 15%, 25%, 30%); mức cao làm mã dày hơn. Công cụ tự chọn phiên bản nhỏ nhất (1 đến 40) và kiểu mã hóa ngắn nhất (số, chữ và số, hoặc byte UTF-8).",
+      "Tải về dạng SVG (vector) hoặc PNG (chọn 512, 1024 hay 2048 px), hoặc sao chép SVG hay ảnh. Ảnh PNG được vẽ ngay trong trình duyệt.",
+      "Có thể đổi màu mã và màu nền, bật hoặc tắt vùng yên lặng 4 module quanh mã.",
+    ],
+  },
+  { type: "h2", text: "Giới hạn" },
+  {
+    type: "ul",
+    items: [
+      "Dung lượng tối đa ở phiên bản 40: mức L 2.953 byte, M 2.331, Q 1.663, H 1.273 (chữ có dấu và emoji chiếm nhiều byte hơn một ký tự). Quá dung lượng, công cụ báo kèm mức tối đa thay vì tạo mã sai.",
+      "Nên dùng mã tối trên nền sáng. Mã sáng trên nền tối (đảo màu) hoặc màu ít tương phản làm nhiều ứng dụng quét không đọc được; công cụ có cảnh báo nhưng vẫn cho chọn. Khung mã luôn giữ màu nền đã chọn (mặc định trắng) kể cả khi giao diện tối.",
+      "Mã được tạo bằng bộ mã hóa QR tự cài đặt, chạy hoàn toàn trong trình duyệt, không gọi dịch vụ ngoài. Hãy quét thử mã bằng điện thoại trước khi in hàng loạt.",
+      "Mật khẩu Wi-Fi chỉ nằm trong trang này: không lưu nháp, không đưa vào liên kết chia sẻ. Ai quét được mã Wi-Fi đều đọc được mật khẩu, nên chỉ chia sẻ mã cho người bạn tin.",
+    ],
+  },
+  { type: "h2", text: "Câu hỏi thường gặp" },
+  {
+    type: "p",
+    text: "Vì sao mã quét không ra? Kiểm tra màu (mã tối trên nền sáng), giữ vùng yên lặng, in đủ lớn (mỗi module ít nhất khoảng 0,4 mm) và thử tăng mức sửa lỗi nếu mã bị nhàu hoặc có logo đè lên.",
+  },
+  ...SHARE_NOTE,
+];

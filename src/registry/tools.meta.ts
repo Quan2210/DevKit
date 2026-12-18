@@ -29,8 +29,12 @@ export type ToolIconName =
   | "arrow-left-right"
   | "calendar-clock"
   | "case-sensitive"
+  | "list-ordered"
   | "calculator"
-  | "lock-keyhole";
+  | "quote"
+  | "lock-keyhole"
+  | "qr-code"
+  | "globe";
 
 /** `planned` tools have metadata but no route, nav entry, Home row or sitemap entry yet. */
 export type ToolStatus = "ready" | "planned";
@@ -283,6 +287,18 @@ export const TOOLS: ReadonlyArray<ToolMeta> = [
     routeFile: "routes/tools/cron-parser.tsx",
   },
   {
+    id: "timezone",
+    slug: "timezone-converter",
+    group: "time",
+    titleKey: "tool.timezone.title",
+    descriptionKey: "tool.timezone.description",
+    keywords: ["timezone", "time zone", "múi giờ", "dst", "meeting", "họp", "utc", "world clock"],
+    priority: "P2",
+    status: "ready",
+    icon: "globe",
+    routeFile: "routes/tools/timezone-converter.tsx",
+  },
+  {
     id: "case-converter",
     slug: "case-converter",
     group: "developer",
@@ -293,6 +309,31 @@ export const TOOLS: ReadonlyArray<ToolMeta> = [
     status: "ready",
     icon: "case-sensitive",
     routeFile: "routes/tools/case-converter.tsx",
+  },
+  {
+    // Writing group: it works on plain lines of text (names, emails, keywords), not on code.
+    id: "list-utilities",
+    slug: "list-utilities",
+    group: "writing",
+    titleKey: "tool.listUtilities.title",
+    descriptionKey: "tool.listUtilities.description",
+    keywords: ["list", "sort", "dedupe", "unique", "lines", "sắp xếp", "loại trùng", "danh sách"],
+    priority: "P2",
+    status: "ready",
+    icon: "list-ordered",
+    routeFile: "routes/tools/list-utilities.tsx",
+  },
+  {
+    id: "string-escape",
+    slug: "string-escape",
+    group: "developer",
+    titleKey: "tool.stringEscape.title",
+    descriptionKey: "tool.stringEscape.description",
+    keywords: ["escape", "unescape", "json", "html", "entity", "unicode", "csv", "sql", "regex"],
+    priority: "P2",
+    status: "ready",
+    icon: "quote",
+    routeFile: "routes/tools/string-escape.tsx",
   },
   {
     id: "number-base",
@@ -317,6 +358,18 @@ export const TOOLS: ReadonlyArray<ToolMeta> = [
     status: "ready",
     icon: "lock-keyhole",
     routeFile: "routes/tools/password-generator.tsx",
+  },
+  {
+    id: "qr-code",
+    slug: "qr-code",
+    group: "generator",
+    titleKey: "tool.qr.title",
+    descriptionKey: "tool.qr.description",
+    keywords: ["qr", "qrcode", "mã qr", "barcode", "wifi", "vcard", "link", "scan"],
+    priority: "P2",
+    status: "ready",
+    icon: "qr-code",
+    routeFile: "routes/tools/qr-code.tsx",
   },
   {
     id: "sql",
