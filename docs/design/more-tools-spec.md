@@ -13,4 +13,4 @@ Cả bốn tool dùng `ToolShell`, token và component dùng chung; mọi chữ 
 
 **Responsive:** dưới `lg` các ô xếp dọc; kiểm ở 1280/768/375 và 320 px không tràn ngang (e2e `more-tools.spec.ts`). **A11y:** axe WCAG A/AA sáng/tối đạt (e2e).
 
-**Điểm cần người duyệt xem lại bằng mắt:** thanh giờ làm việc (màu `bg-success`), huy hiệu bước của List Utilities (`bg-primary`), khung QR nền trắng ở theme tối, thanh công cụ String Escape khi 8 định dạng xuống dòng ở màn hẹp.
+**Điểm cần người duyệt xem lại bằng mắt:** thanh giờ làm việc (thanh từng múi giờ `bg-primary`, hàng "khung chung" `bg-success`), huy hiệu bước của List Utilities (`bg-primary`), khung QR nền trắng ở theme tối, thanh công cụ String Escape khi 8 định dạng xuống dòng ở màn hẹp.
