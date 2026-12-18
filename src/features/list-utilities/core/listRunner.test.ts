@@ -27,7 +27,7 @@ function stubSilentWorker() {
       constructor() {
         created();
       }
-      postMessage() {} // never answers, like (a|a)*$ on a long line
+      postMessage() {} // never answers, whatever the pattern
       terminate = terminate;
     },
   );
@@ -35,18 +35,15 @@ function stubSilentWorker() {
 }
 
 describe("list runner (regex filter in a worker)", () => {
-  it.each(["(a|a)*$", "((a+)b?)+$"])(
-    "stops %s on a long line within the timeout and terminates the worker",
-    async (pattern) => {
-      vi.useFakeTimers();
-      const { terminate } = stubSilentWorker();
-      const pending = processListAsync(LINE, regexOptions(pattern));
-      vi.advanceTimersByTime(2100);
-      const result = await pending;
-      expect(terminate).toHaveBeenCalled();
-      expect(result && !result.ok && result.error).toContain("quá lâu");
-    },
-  );
+  it("times out and terminates the worker when it never answers", async () => {
+    vi.useFakeTimers();
+    const { terminate } = stubSilentWorker();
+    const pending = processListAsync(LINE, regexOptions("a"));
+    vi.advanceTimersByTime(2100);
+    const result = await pending;
+    expect(terminate).toHaveBeenCalled();
+    expect(result && !result.ok && result.error).toContain("quá lâu");
+  });
 
   it("does not create a worker before the first run", () => {
     const { created } = stubSilentWorker();

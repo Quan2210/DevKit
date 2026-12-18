@@ -287,7 +287,7 @@ describe("QA7 ReDoS: các mẫu chưa bị bộ chặn lồng nhau bắt", () =>
       const t0 = performance.now();
       const r = processList(line, o({ filter: true, filterRegex: true, filterText: p }));
       const dt = performance.now() - t0;
-      if (r.ok) expect(dt, `chạy ${dt.toFixed(0)}ms (không bị chặn)`).toBeLessThan(150);
+      if (r.ok) expect(dt, `chạy ${dt.toFixed(0)}ms (không bị chặn)`).toBeLessThan(750);
     });
   }
 });

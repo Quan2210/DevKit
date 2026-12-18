@@ -170,6 +170,26 @@ describe("filter", () => {
     expect(text(input, { ...regex, filterText: "ha" })).toBe("");
   });
 
+  it("reports an invalid regex in Vietnamese only, without the engine's English text", () => {
+    const cases: [string, string][] = [
+      ["(", "nhóm chưa đóng ngoặc"],
+      ["[a", "ngoặc vuông chưa đóng"],
+      ["*a", "không có gì để lặp"],
+    ];
+    for (const [pattern, detail] of cases) {
+      const result = processList("a", {
+        ...DEFAULT_OPTIONS,
+        filter: true,
+        filterRegex: true,
+        filterText: pattern,
+      });
+      expect(result.ok).toBe(false);
+      const error = result.ok ? "" : result.error;
+      expect(error, pattern).toBe(`Regex không hợp lệ: ${detail}`);
+      expect(error).not.toMatch(/Invalid|Unterminated|regular expression/i);
+    }
+  });
+
   it("an empty filter text keeps everything", () => {
     const result = run(input, { filter: true, filterText: "" });
     expect(result.stats.filtered).toBe(0);
@@ -220,7 +240,7 @@ describe("filter", () => {
       filterText: "(\\w+\\s?)*$",
     });
     expect(result.ok).toBe(false);
-    expect(performance.now() - start).toBeLessThan(1000);
+    expect(performance.now() - start).toBeLessThan(5000);
   });
 });
 

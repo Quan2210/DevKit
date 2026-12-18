@@ -112,6 +112,22 @@ describe("List Utilities", () => {
     await waitFor(() => expect(output()).toBe("a\nb\nc"));
   });
 
+  it("locks 'use result' and copy while the shown result lags the input (debounce pending)", async () => {
+    renderTool();
+    enter("a\nb");
+    await toggle("Nối thành một dòng");
+    await waitFor(() => expect(output()).toBe("a, b"));
+    const use = screen.getByRole("button", { name: "Dùng kết quả" });
+    expect(use).toBeEnabled();
+    enter("c\nd"); // the debounce has not fired yet: the output still shows the old result
+    expect(output()).toBe("a, b");
+    expect(use).toBeDisabled();
+    fireEvent.click(use);
+    expect(valueOf("Danh sách đầu vào")).toBe("c\nd");
+    await waitFor(() => expect(output()).toBe("c, d"));
+    expect(screen.getByRole("button", { name: "Dùng kết quả" })).toBeEnabled();
+  });
+
   it("adds prefix, suffix and numbers", async () => {
     renderTool();
     enter("x\ny");

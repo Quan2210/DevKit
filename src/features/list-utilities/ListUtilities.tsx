@@ -245,6 +245,8 @@ export function ListUtilities() {
   }, [job, source, debouncedOptions, offThread]);
 
   const busy = offThread && settled?.job !== job;
+  // The shown result lags the input/options while the debounce has not fired yet.
+  const stale = (input !== "" && debouncedInput !== input) || debouncedOptions !== effective;
   // While a job runs the last finished outcome stays on screen ("previous result").
   const result = offThread ? (settled?.outcome ?? null) : inline;
 
@@ -617,7 +619,7 @@ export function ListUtilities() {
                     icon={<ArrowLeftToLine aria-hidden className="size-4" />}
                     title={t("list.useResultHint")}
                     onClick={() => setInput(shown.text)}
-                    disabled={shown.text === "" || failure !== null || busy}
+                    disabled={shown.text === "" || failure !== null || busy || stale}
                   >
                     {t("list.useResult")}
                   </SplitButton>
@@ -666,7 +668,11 @@ export function ListUtilities() {
                     <span className="text-sm text-text-muted tabular-nums">
                       {t("list.lines", { count: formatNumber(shown.lines) })}
                     </span>
-                    <CopyButton iconOnly text={shown.text} disabled={shown.text === "" || busy} />
+                    <CopyButton
+                      iconOnly
+                      text={shown.text}
+                      disabled={shown.text === "" || busy || stale}
+                    />
                   </>
                 }
               >

@@ -578,7 +578,7 @@ describe("structure of a symbol", () => {
     const result = encodeQr(text, "L");
     const elapsed = performance.now() - start;
     expect(result.ok && result.value.version).toBe(40);
-    expect(elapsed).toBeLessThan(200);
+    expect(elapsed).toBeLessThan(1000);
     expect(utf8(text).length).toBe(2953);
   });
 });

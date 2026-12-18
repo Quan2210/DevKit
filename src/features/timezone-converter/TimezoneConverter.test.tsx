@@ -151,6 +151,14 @@ describe("Time Zone Converter", () => {
     expect(await screen.findByText(/Không có múi giờ nào khớp “zzzzqq”/)).toBeInTheDocument();
   });
 
+  it("says the zone is already listed, not that nothing matches", async () => {
+    open("?tz=UTC&zones=Asia/Ho_Chi_Minh");
+    renderTool();
+    await userEvent.setup().type(screen.getByRole("textbox", { name: "Thêm múi giờ" }), "Hà Nội");
+    expect(await screen.findByText("Múi giờ này đã có trong danh sách.")).toBeInTheDocument();
+    expect(screen.queryByText(/Không có múi giờ nào khớp/)).not.toBeInTheDocument();
+  });
+
   it("lists non-Vietnamese-labelled zones by IANA name", () => {
     open("?tz=UTC&zones=Europe/Zurich");
     renderTool();

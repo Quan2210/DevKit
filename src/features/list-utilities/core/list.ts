@@ -4,6 +4,26 @@ import { removeMarks } from "../../case-converter/core/case";
 const t = (key: MessageKey, params?: MessageParams): string =>
   translate(DEFAULT_LOCALE, key, params);
 
+/** Vietnamese message for a RegExp constructor error; the engine's English text is never shown. */
+function regexSyntaxMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : "";
+  const detail: [RegExp, MessageKey][] = [
+    [/Unterminated group/i, "list.errRegexUnterminatedGroup"],
+    [/Unmatched '\)'/i, "list.errRegexUnmatchedParen"],
+    [/Unterminated character class/i, "list.errRegexUnterminatedClass"],
+    [/Nothing to repeat|Lone quantifier/i, "list.errRegexNothingToRepeat"],
+    [
+      /Invalid escape|Invalid Unicode escape|Invalid property name|Invalid named reference/i,
+      "list.errRegexBadEscape",
+    ],
+    [/Invalid group|Invalid capture group name|Duplicate capture group/i, "list.errRegexBadGroup"],
+    [/Incomplete quantifier|out of order in \{\}/i, "list.errRegexBadQuantifier"],
+    [/Range out of order/i, "list.errRegexBadRange"],
+  ];
+  const hit = detail.find(([pattern]) => pattern.test(message));
+  return hit ? t("list.errRegexSyntax", { detail: t(hit[1]) }) : t("list.errRegexSyntaxGeneric");
+}
+
 export type SortMode =
   "asc" | "desc" | "natural" | "natural-desc" | "length-asc" | "length-desc" | "random" | "reverse";
 
@@ -262,15 +282,16 @@ function buildMatcher(options: ListOptions): ((line: string) => boolean) | strin
       regex = new RegExp(pattern, options.caseSensitive ? "u" : "iu");
     } catch (error) {
       // Unicode mode rejects escapes such as `\-` outside a class; try the plain mode before failing.
-      // Not when the pattern uses something only the `u` flag gives meaning to: the plain mode would
-      // read `\p{Lettre}` or `a{2` as literal text and return wrong results without a word.
+      // Not when the pattern uses an escape only the `u` flag gives meaning to (`\p{Lettre}`, `\k<n>`):
+      // the plain mode would read it as literal text and return wrong results without a word.
+      // A bare `a{2` is different: the plain mode reads it as ordinary text, and that is intended.
       if (usesUnicodeOnlySyntax(pattern)) {
-        return t("list.errRegexSyntax", { detail: error instanceof Error ? error.message : "" });
+        return regexSyntaxMessage(error);
       }
       try {
         regex = new RegExp(pattern, options.caseSensitive ? "" : "i");
       } catch {
-        return t("list.errRegexSyntax", { detail: error instanceof Error ? error.message : "" });
+        return regexSyntaxMessage(error);
       }
     }
     return (line) => regex.test((options.stripMarks ? removeMarks(line) : line).normalize("NFC"));

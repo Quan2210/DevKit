@@ -140,6 +140,15 @@ export function TimezoneConverter() {
     [instant, views, source, shown],
   );
 
+  // Zones the query matches that are already listed: tells "nothing matches" from "already added".
+  const matchedShown = useMemo(() => {
+    const exact = canonicalZone(query.trim());
+    return (
+      searchZones(query, allZones, allZones.length).some((zone) => shown.includes(zone)) ||
+      (exact !== "" && shown.includes(exact))
+    );
+  }, [query, allZones, shown]);
+
   const results = useMemo(() => {
     const found = searchZones(query, allZones).filter((zone) => !shown.includes(zone));
     const exact = canonicalZone(query.trim());
@@ -302,7 +311,7 @@ export function TimezoneConverter() {
                 </ul>
               ) : (
                 <p className="text-sm text-text-muted">
-                  {t("tzc.noMatch", { query: query.trim() })}
+                  {matchedShown ? t("tzc.alreadyAdded") : t("tzc.noMatch", { query: query.trim() })}
                 </p>
               )
             ) : null}
