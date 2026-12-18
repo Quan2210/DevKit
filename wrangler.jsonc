@@ -1,0 +1,12 @@
+{
+  // Cloudflare (Workers static assets): serve the prerendered site that `npm run build` writes to stage/.
+  // The build step runs `npm run build` (set VITE_SITE_URL and NODE_VERSION as Build variables there).
+  // This file also stops wrangler from auto-detecting the project as a server-rendered React Router app.
+  "name": "kunkit",
+  "compatibility_date": "2026-12-18",
+  "assets": {
+    "directory": "./stage",
+    // Unknown paths get stage/404.html, the same page GitHub Pages serves.
+    "not_found_handling": "404-page",
+  },
+}

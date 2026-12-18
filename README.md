@@ -51,6 +51,18 @@ npm run serve
 
 Mở http://localhost:4173. Bản build nằm trong thư mục `stage/` và là site tĩnh, có thể đưa lên GitHub Pages, Cloudflare Pages hoặc bất kỳ static hosting nào.
 
+### Deploy lên Cloudflare (gói Free)
+
+Trong Cloudflare, chọn Workers & Pages, Create, nối repo GitHub, rồi điền:
+
+| Ô | Giá trị |
+|---|---|
+| Build command | `npm run build` |
+| Deploy command | `npx wrangler deploy` (đọc `wrangler.jsonc`, phục vụ thư mục `stage/`) |
+| Build variables | `NODE_VERSION=22`, `VITE_SITE_URL=https://<tên-project>.pages.dev` |
+
+Không đặt `VITE_BASE` (Cloudflare phục vụ ở gốc domain). Tên project trong `wrangler.jsonc` (`kunkit`) phải trùng tên project trên Cloudflare. Biến lúc build đặt ở **Build variables**, không phải ở Variables and Secrets.
+
 ### Cấu hình (tuỳ chọn)
 
 Sao chép `.env.example` thành `.env` nếu cần đổi:
