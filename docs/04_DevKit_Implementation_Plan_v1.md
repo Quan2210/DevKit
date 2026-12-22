@@ -575,3 +575,13 @@ Chọn **phương án A** (React Router framework mode + prerender). Đã chạy
 * **CSP chuyển sang meta-only:** với 28 trang và 34 hash, CSP vượt `HEADER_CSP_MAX=1900` nên build chuyển sang chỉ dùng thẻ meta kèm `X-Frame-Options: DENY` (phương án dự phòng K11 của Plan 1.14b). Nghĩa là bản deploy Cloudflare không còn CSP ở HTTP header.
 * **QR chế độ Byte UTF-8 không chèn ECI:** đa số đầu đọc tự nhận UTF-8. Cần quét thử trên thiết bị thật với mẫu tiếng Việt và Wi-Fi có mật khẩu toàn số.
 * **Việc riêng ngoài diff:** ô trắng cạnh nút giao diện ở 375px và tiêu đề tool bị cắt ở 768px là lỗi có sẵn ở header (JSON Formatter, Password Generator cũng bị); cần xử lý riêng.
+
+## Phụ lục E — QR Code: đọc mã từ ảnh và camera (nhánh `feat/qr-decode`, 2026-12-22)
+
+- **Phạm vi:** PRD §3.27 (phần đọc mã), UI trong `docs/design/more-tools-spec.md`.
+- **Cấu trúc:** `features/qr-code/QrReader.tsx`, `useCameraScanner.ts`, `core/{parse,imageSource,decode,decodeRunner,decode.worker}.ts`. Runner theo mẫu `list-utilities/core/listRunner.ts`.
+- **Dependency mới:** `jsqr@1.4.0` (Apache-2.0, JavaScript thuần), chỉ nằm trong chunk Worker và chunk dự phòng nạp khi cần. Lý do: tự viết bộ đọc (định vị, hiệu chỉnh phối cảnh, sửa lỗi Reed–Solomon) tốn công và khó kiểm hơn bộ mã hoá.
+  - Không chọn `zxing-wasm`: cần thêm `'wasm-unsafe-eval'` vào CSP.
+  - Không chọn `BarcodeDetector`: Firefox và Edge trên Windows không có.
+- **Hạn chế đã biết:** jsQR có thể bỏ sót mã dày ở một số cỡ ảnh (bù bằng cách thử nhiều cỡ); ảnh mờ, nghiêng nhiều hoặc có logo lớn có thể không đọc được. Camera thật trên điện thoại cần thử tay.
+- **Kiểm thử:** unit (phân tích nội dung, round-trip bộ mã hoá → jsQR, runner, kiểm tra ảnh), component (`QrReader.test.tsx`), E2E trong `tests/e2e/more-tools.spec.ts` (Worker thật, camera giả của Chromium).

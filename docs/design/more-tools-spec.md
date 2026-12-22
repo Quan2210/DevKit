@@ -14,3 +14,12 @@ Cả bốn tool dùng `ToolShell`, token và component dùng chung; mọi chữ 
 **Responsive:** dưới `lg` các ô xếp dọc; kiểm ở 1280/768/375 và 320 px không tràn ngang (e2e `more-tools.spec.ts`). **A11y:** axe WCAG A/AA sáng/tối đạt (e2e).
 
 **Điểm cần người duyệt xem lại bằng mắt:** thanh giờ làm việc (thanh từng múi giờ `bg-primary`, hàng "khung chung" `bg-success`), huy hiệu bước của List Utilities (`bg-primary`), khung QR nền trắng ở theme tối, thanh công cụ String Escape khi 8 định dạng xuống dòng ở màn hẹp.
+
+## QR Code: chế độ "Đọc mã" — UI đã được chủ dự án duyệt (2026-12-22, gồm cả camera)
+
+- **Thanh công cụ:** `Segmented` "Tạo mã | Đọc mã". "Tạo mã" giữ nguyên bố cục; "Đọc mã" chỉ còn `Segmented` này (không có nút chia sẻ).
+- **Bố cục:** hai `Panel`, hai cột từ `lg`, dưới `lg` xếp dọc; dưới cùng là `Notice` về riêng tư.
+- **Trái, "Ảnh mã QR":** vùng kéo thả viền đứt (chứa ảnh xem trước vẽ trên canvas, hoặc khung video khi quét); "Chọn ảnh" (nút chính), "Quét bằng camera" đổi thành "Dừng camera" tại chỗ (giữ focus), "Đổi camera" khi có hơn một thiết bị, "Xóa". Lỗi ảnh/camera: `ErrorBanner` ngay dưới.
+- **Phải, "Nội dung đọc được":** `ValueRow` cho loại nội dung, từng trường và nội dung gốc; "Hiện mật khẩu" là `Checkbox` như bên "Tạo mã"; với URL có `Notice` cảnh báo, không tạo liên kết. `Notice` cảnh báo thêm khi mã Wi-Fi sai chuẩn hoặc dữ liệu không phải UTF-8.
+- **Focus:** "Đổi camera" giữ nguyên (tạm vô hiệu bằng `aria-disabled`) trong lúc mở camera kia; sau "Xóa" focus về "Chọn ảnh".
+- **Trạng thái:** trống, "Đang đọc mã…", "Đang mở camera…", "Đưa mã QR vào khung hình." (`role=status`).
