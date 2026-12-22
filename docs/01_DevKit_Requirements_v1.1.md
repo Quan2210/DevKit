@@ -450,6 +450,23 @@ Chín tool ở §3.15–3.23 là các mục N1–N9 của §13.1. **Đã duyệt
 
 **Acceptance Criteria:** khớp vector chuẩn (HELLO WORLD v1-M/Q, bảng format/version info, bảng dung lượng v1–40); round-trip 160 tổ hợp phiên bản × mức ở dung lượng tối đa; v40 mã hoá dưới 200 ms. **Chưa xác nhận bằng đầu đọc thật** (xem §12 và Plan D.12).
 
+**Đọc mã QR (bổ sung, UI chủ dự án duyệt 2026-12-22, gồm cả camera):**
+- Chế độ "Tạo mã | Đọc mã" trên thanh công cụ. "Tạo mã" giữ nguyên; dữ liệu đã nhập không mất khi chuyển qua lại.
+- Nguồn: ảnh PNG/JPEG/WebP/GIF (kéo thả, dán Ctrl+V, chọn tệp), tối đa 10 MB và 40 triệu điểm ảnh, mỗi ảnh một mã; hoặc camera (chỉ xin quyền khi bấm, chỉ video, ưu tiên camera sau, đổi camera khi có hơn một).
+- Giải mã bằng `jsqr` trong Web Worker tạo khi cần (timeout, huỷ, chạy trực tiếp khi không có Worker); thử nhiều cỡ ảnh và cả mã đảo màu; ảnh có nền trong suốt không đọc được trên nền trắng thì thử lại trên nền tối.
+- Dữ liệu byte không phải UTF-8 được đọc theo ISO-8859-1 kèm cảnh báo.
+- Thả tệp ngoài vùng kéo thả khi đang "Đọc mã" không làm trình duyệt rời trang.
+- Kết quả: loại nội dung, các trường đã tách (Wi-Fi, Email, Điện thoại, Danh thiếp), nội dung gốc, "Sao chép".
+- **An toàn và riêng tư:** URL chỉ hiện dạng chữ, không tự mở, không có liên kết. Mật khẩu Wi-Fi che mặc định, cả trong nội dung gốc (khi đang che không có nút sao chép nội dung gốc); mật khẩu chỉ được sao chép khi người dùng bấm. Mã Wi-Fi sai chuẩn: che mọi phần không nhận ra (thà che thừa hơn lộ), đuôi mật khẩu có `;` chưa escape được nối vào mật khẩu, và hiện cảnh báo. Xử lý trên máy; không tải lên, không lưu, không vào liên kết chia sẻ. Không nới CSP.
+
+**Acceptance Criteria (đọc mã):**
+1. PNG do chính công cụ tạo đọc lại đúng nguyên văn (gồm tiếng Việt) bằng Worker thật.
+2. Tệp sai loại, quá 10 MB, quá nhiều điểm ảnh, ảnh hỏng, ảnh không có mã: báo lỗi tiếng Việt riêng.
+3. Mật khẩu Wi-Fi không xuất hiện trên trang trước khi bấm "Hiện mật khẩu".
+4. Mọi track camera dừng khi: đọc được mã, bấm "Dừng camera", chuyển "Tạo mã", rời trang/unmount, ẩn tab, chọn ảnh; kể cả khi quyền được cấp sau khi đã dừng.
+5. Lỗi camera tiếng Việt: từ chối quyền, không có camera, camera đang bận, trình duyệt không hỗ trợ hoặc không phải secure context.
+6. Không vi phạm axe WCAG A/AA; không tràn ngang ở 320 px.
+
 ---
 
 # 4. Non-functional Requirements
