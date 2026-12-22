@@ -14,6 +14,7 @@ import { useHotkeys } from "../../hooks/useHotkeys";
 import { getGuide } from "../../i18n";
 import { formatNumber } from "../../i18n/format";
 import { useT } from "../../i18n/useT";
+import { trackUse } from "../../lib/analytics";
 import { isDraftTool } from "../../lib/drafts";
 import type { ToolError } from "../../lib/result";
 import { MOD_ENTER_ARIA, MOD_ENTER_LABEL } from "../../lib/shortcuts";
@@ -120,6 +121,7 @@ export function DualPaneTool({ tool, adapter, labels, extraNotice }: DualPaneToo
     }
     setActionError(null);
     patch(to, { text: result.value });
+    trackUse(tool.slug);
   };
   const copyInto = (to: Side) => {
     const from: Side = to === "right" ? "left" : "right";

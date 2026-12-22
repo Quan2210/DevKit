@@ -16,6 +16,7 @@ import { getGuide } from "../../i18n";
 import type { MessageKey } from "../../i18n";
 import { useT } from "../../i18n/useT";
 import { intBetween, oneOf, readParam } from "../../lib/share";
+import { trackOutput, trackUse } from "../../lib/analytics";
 import { getTool } from "../../registry/tools.meta";
 import {
   emailPayload,
@@ -198,12 +199,19 @@ export function QrCodeGenerator() {
     copiedTimer.current = setTimeout(() => setImageCopied(false), 1500);
   };
 
+  // Typing only redraws the preview; the code counts as generated once it is taken out.
+  const recordExport = (action: "copy" | "download_requested") => {
+    trackUse("qr-code");
+    trackOutput("qr-code", action);
+  };
+
   const downloadSvg = () => {
     if (!qr) return;
     downloadBlob(
       "qr-code.svg",
       new Blob([toSvg(qr, render, displaySize)], { type: "image/svg+xml" }),
     );
+    recordExport("download_requested");
   };
   const downloadPng = async () => {
     if (!qr) return;
@@ -211,6 +219,7 @@ export function QrCodeGenerator() {
     const blob = await toPngBlob(qr, render, pngSize);
     if (!blob) return setActionError("qr.errPng");
     downloadBlob(`qr-code-${pngSize}.png`, blob);
+    recordExport("download_requested");
   };
   const copyImage = async () => {
     if (!qr) return;
@@ -226,6 +235,7 @@ export function QrCodeGenerator() {
       });
       await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
       flashCopied();
+      recordExport("copy");
     } catch {
       setActionError("qr.errCopyImage");
     }
@@ -515,6 +525,9 @@ export function QrCodeGenerator() {
                         variant="secondary"
                         label={t("qr.copySvg")}
                         text={() => toSvg(qr, render, displaySize)}
+                        onCopied={(ok) => {
+                          if (ok) recordExport("copy");
+                        }}
                       />
                       <Button
                         variant="secondary"

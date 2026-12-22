@@ -12,6 +12,7 @@ export default tseslint.config(
       ".react-router/**",
       "node_modules/**",
       "docs/**",
+      "src/lib/vendor/**",
       "playwright-report/**",
       "test-results/**",
     ],

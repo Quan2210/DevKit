@@ -43,7 +43,10 @@ test.describe("security on the built output", () => {
       expect(script).not.toContain("'unsafe-inline'");
       expect(script).not.toContain("'unsafe-eval'");
       expect(script.join(" ")).not.toMatch(/\*|https?:/);
-      expect(m.get("connect-src")).toEqual(["'self'"]);
+      expect(m.get("connect-src")).toEqual([
+        "'self'",
+        "https://kunhub.quanman22102000.workers.dev",
+      ]);
       expect(m.get("object-src")).toEqual(["'none'"]);
       if (!metaOnly) expect(header.get("frame-ancestors")).toEqual(["'none'"]);
     }
