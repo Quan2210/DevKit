@@ -708,6 +708,16 @@ viGuides["qr-code"] = [
       "Có thể đổi màu mã và màu nền, bật hoặc tắt vùng yên lặng 4 module quanh mã.",
     ],
   },
+  { type: "h2", text: "Đọc mã QR" },
+  {
+    type: "ul",
+    items: [
+      "Chuyển sang Đọc mã, rồi kéo thả ảnh, dán bằng Ctrl+V, bấm Chọn ảnh hoặc bấm Quét bằng camera (trình duyệt sẽ hỏi quyền).",
+      "Ảnh PNG, JPEG, WebP hoặc GIF, tối đa 10 MB và 40 triệu điểm ảnh, mỗi ảnh một mã. Ảnh mờ, nghiêng nhiều, mã có logo lớn hoặc mã quá dày chụp nhỏ có thể không đọc được.",
+      "Nội dung được tách theo loại (Wi-Fi, Email, Điện thoại, Danh thiếp). Địa chỉ URL chỉ hiện dạng chữ, không tự mở. Mật khẩu Wi-Fi được che cho đến khi bạn bấm Hiện mật khẩu.",
+      "Camera tự dừng khi đã đọc được mã, khi chuyển sang Tạo mã, rời trang hoặc ẩn tab. Ảnh, hình camera và nội dung đọc được không tải lên và không lưu.",
+    ],
+  },
   { type: "h2", text: "Giới hạn" },
   {
     type: "ul",

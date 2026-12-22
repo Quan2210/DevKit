@@ -37,6 +37,7 @@ import {
   type RenderOptions,
 } from "./core/render";
 import { downloadBlob } from "./download";
+import { QrReader } from "./QrReader";
 
 type Kind = "text" | "url" | "wifi" | "email" | "phone" | "vcard";
 const KINDS: ReadonlyArray<Kind> = ["text", "url", "wifi", "email", "phone", "vcard"];
@@ -73,6 +74,8 @@ const field = "flex flex-col gap-1.5";
 export function QrCodeGenerator() {
   const t = useT();
   const tool = getTool("qr-code");
+  // The inputs below stay in state while reading, so switching back loses nothing.
+  const [mode, setMode] = useState<"create" | "read">("create");
   const [kind, setKind] = useState<Kind>("text");
   const [text, setText] = useState("");
   const [url, setUrl] = useState("");
@@ -252,274 +255,305 @@ export function QrCodeGenerator() {
       guide={getGuide("vi", tool.id)}
       toolbar={
         <>
-          <Segmented<Kind>
-            label={t("qr.type")}
-            value={kind}
-            onChange={setKind}
-            options={KINDS.map((value) => ({ value, label: t(KIND_LABEL[value]) }))}
+          <Segmented<"create" | "read">
+            label={t("qr.mode")}
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: "create", label: t("qr.modeCreate") },
+              { value: "read", label: t("qr.modeRead") },
+            ]}
           />
-          <ShareSettingsButton
-            params={{
-              ecl: ecl === "M" ? undefined : ecl,
-              size: displaySize === 256 ? undefined : String(displaySize),
-            }}
-          />
+          {mode === "create" ? (
+            <>
+              <Segmented<Kind>
+                label={t("qr.type")}
+                value={kind}
+                onChange={setKind}
+                options={KINDS.map((value) => ({ value, label: t(KIND_LABEL[value]) }))}
+              />
+              <ShareSettingsButton
+                params={{
+                  ecl: ecl === "M" ? undefined : ecl,
+                  size: displaySize === 256 ? undefined : String(displaySize),
+                }}
+              />
+            </>
+          ) : null}
         </>
       }
       notice={
-        result && !result.ok ? (
+        mode === "read" ? null : result && !result.ok ? (
           <ErrorBanner title={result.error.message} />
         ) : actionError ? (
           <ErrorBanner title={t(actionError)} />
         ) : null
       }
     >
-      <div className="grid gap-3 lg:grid-cols-2">
-        <Panel title={t("qr.panelContent")}>
-          <div className="flex flex-col gap-4 p-3">
-            {kind === "text" ? (
-              <Textarea
-                label={t("qr.text")}
-                rows={6}
-                spellCheck={false}
-                value={text}
-                onChange={(event) => setText(event.target.value)}
-              />
-            ) : null}
-            {kind === "url" ? (
-              <Input
-                label={t("qr.url")}
-                inputMode="url"
-                spellCheck={false}
-                autoComplete="off"
-                className="font-mono"
-                value={url}
-                hint={lacksScheme(url) ? t("qr.urlNoScheme") : undefined}
-                onChange={(event) => setUrl(event.target.value)}
-              />
-            ) : null}
-            {kind === "wifi" ? (
-              <>
-                {text2("qr.ssid", ssid, setSsid)}
-                <div className={field}>
-                  <Segmented<WifiSecurity>
-                    label={t("qr.security")}
-                    value={security}
-                    onChange={setSecurity}
-                    options={SECURITY.map((s) => ({ value: s.value, label: t(s.label) }))}
+      {mode === "read" ? (
+        <QrReader />
+      ) : (
+        <>
+          <div className="grid gap-3 lg:grid-cols-2">
+            <Panel title={t("qr.panelContent")}>
+              <div className="flex flex-col gap-4 p-3">
+                {kind === "text" ? (
+                  <Textarea
+                    label={t("qr.text")}
+                    rows={6}
+                    spellCheck={false}
+                    value={text}
+                    onChange={(event) => setText(event.target.value)}
                   />
-                </div>
-                {security !== "nopass" ? (
-                  <div className={field}>
-                    <Input
-                      label={t("qr.wifiPassword")}
-                      type={showPassword ? "text" : "password"}
-                      autoComplete="off"
-                      spellCheck={false}
-                      value={wifiPassword}
-                      hint={t("qr.wifiPasswordHint")}
-                      onChange={(event) => setWifiPassword(event.target.value)}
-                    />
+                ) : null}
+                {kind === "url" ? (
+                  <Input
+                    label={t("qr.url")}
+                    inputMode="url"
+                    spellCheck={false}
+                    autoComplete="off"
+                    className="font-mono"
+                    value={url}
+                    hint={lacksScheme(url) ? t("qr.urlNoScheme") : undefined}
+                    onChange={(event) => setUrl(event.target.value)}
+                  />
+                ) : null}
+                {kind === "wifi" ? (
+                  <>
+                    {text2("qr.ssid", ssid, setSsid)}
+                    <div className={field}>
+                      <Segmented<WifiSecurity>
+                        label={t("qr.security")}
+                        value={security}
+                        onChange={setSecurity}
+                        options={SECURITY.map((s) => ({ value: s.value, label: t(s.label) }))}
+                      />
+                    </div>
+                    {security !== "nopass" ? (
+                      <div className={field}>
+                        <Input
+                          label={t("qr.wifiPassword")}
+                          type={showPassword ? "text" : "password"}
+                          autoComplete="off"
+                          spellCheck={false}
+                          value={wifiPassword}
+                          hint={t("qr.wifiPasswordHint")}
+                          onChange={(event) => setWifiPassword(event.target.value)}
+                        />
+                        <Checkbox
+                          label={t("qr.showPassword")}
+                          checked={showPassword}
+                          onChange={(event) => setShowPassword(event.target.checked)}
+                        />
+                      </div>
+                    ) : null}
                     <Checkbox
-                      label={t("qr.showPassword")}
-                      checked={showPassword}
-                      onChange={(event) => setShowPassword(event.target.checked)}
+                      label={t("qr.hiddenNetwork")}
+                      checked={hiddenNetwork}
+                      onChange={(event) => setHiddenNetwork(event.target.checked)}
                     />
+                  </>
+                ) : null}
+                {kind === "email" ? (
+                  <>
+                    {text2("qr.emailTo", mailTo, setMailTo, { type: "email", inputMode: "email" })}
+                    {text2("qr.emailSubject", mailSubject, setMailSubject)}
+                    <Textarea
+                      label={t("qr.emailBody")}
+                      rows={3}
+                      value={mailBody}
+                      onChange={(event) => setMailBody(event.target.value)}
+                    />
+                  </>
+                ) : null}
+                {kind === "phone"
+                  ? text2("qr.phone", phone, setPhone, {
+                      type: "tel",
+                      inputMode: "tel",
+                      mono: true,
+                    })
+                  : null}
+                {kind === "vcard" ? (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {text2("qr.vFirst", vFirst, setVFirst)}
+                    {text2("qr.vLast", vLast, setVLast)}
+                    {text2("qr.vOrg", vOrg, setVOrg)}
+                    {text2("qr.vTitle", vTitle, setVTitle)}
+                    {text2("qr.vPhone", vPhone, setVPhone, { type: "tel", inputMode: "tel" })}
+                    {text2("qr.vEmail", vEmail, setVEmail, { type: "email", inputMode: "email" })}
+                    <div className="sm:col-span-2">
+                      {text2("qr.vUrl", vUrl, setVUrl, { inputMode: "url" })}
+                    </div>
                   </div>
                 ) : null}
-                <Checkbox
-                  label={t("qr.hiddenNetwork")}
-                  checked={hiddenNetwork}
-                  onChange={(event) => setHiddenNetwork(event.target.checked)}
-                />
-              </>
-            ) : null}
-            {kind === "email" ? (
-              <>
-                {text2("qr.emailTo", mailTo, setMailTo, { type: "email", inputMode: "email" })}
-                {text2("qr.emailSubject", mailSubject, setMailSubject)}
-                <Textarea
-                  label={t("qr.emailBody")}
-                  rows={3}
-                  value={mailBody}
-                  onChange={(event) => setMailBody(event.target.value)}
-                />
-              </>
-            ) : null}
-            {kind === "phone"
-              ? text2("qr.phone", phone, setPhone, { type: "tel", inputMode: "tel", mono: true })
-              : null}
-            {kind === "vcard" ? (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {text2("qr.vFirst", vFirst, setVFirst)}
-                {text2("qr.vLast", vLast, setVLast)}
-                {text2("qr.vOrg", vOrg, setVOrg)}
-                {text2("qr.vTitle", vTitle, setVTitle)}
-                {text2("qr.vPhone", vPhone, setVPhone, { type: "tel", inputMode: "tel" })}
-                {text2("qr.vEmail", vEmail, setVEmail, { type: "email", inputMode: "email" })}
-                <div className="sm:col-span-2">
-                  {text2("qr.vUrl", vUrl, setVUrl, { inputMode: "url" })}
+
+                <div className="flex flex-col gap-1.5 border-t border-border pt-4">
+                  <Segmented<EccLevel>
+                    label={t("qr.ecl")}
+                    value={ecl}
+                    onChange={setEcl}
+                    options={ECC_LEVELS.map((value) => ({ value, label: t(ECC_LABEL[value]) }))}
+                  />
+                  <p className="text-sm text-text-muted">{t("qr.eclHint")}</p>
                 </div>
+
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                  <Checkbox
+                    label={t("qr.quiet")}
+                    checked={quietZone}
+                    onChange={(event) => setQuietZone(event.target.checked)}
+                  />
+                  <label className="flex min-w-48 flex-1 flex-col gap-1.5 text-sm font-medium">
+                    {t("qr.displaySize", { px: displaySize })}
+                    <input
+                      type="range"
+                      min={MIN_DISPLAY}
+                      max={MAX_DISPLAY}
+                      step={8}
+                      value={displaySize}
+                      onChange={(event) => setDisplaySize(Number(event.target.value))}
+                      className="h-11 w-full accent-primary sm:h-5"
+                    />
+                  </label>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                  <label className="flex items-center gap-2 text-sm font-medium">
+                    <input
+                      type="color"
+                      value={foreground}
+                      onChange={(event) => setForeground(event.target.value)}
+                      className="h-11 w-12 cursor-pointer rounded-md border border-border-strong bg-surface p-0.5 sm:h-9"
+                    />
+                    {t("qr.foreground")}
+                    <span className="font-mono text-text-muted">{foreground}</span>
+                  </label>
+                  <label className="flex items-center gap-2 text-sm font-medium">
+                    <input
+                      type="color"
+                      value={background}
+                      onChange={(event) => setBackground(event.target.value)}
+                      className="h-11 w-12 cursor-pointer rounded-md border border-border-strong bg-surface p-0.5 sm:h-9"
+                    />
+                    {t("qr.background")}
+                    <span className="font-mono text-text-muted">{background}</span>
+                  </label>
+                  {foreground !== DEFAULT_FOREGROUND || background !== DEFAULT_BACKGROUND ? (
+                    <Button
+                      variant="ghost"
+                      onClick={() => {
+                        setForeground(DEFAULT_FOREGROUND);
+                        setBackground(DEFAULT_BACKGROUND);
+                      }}
+                    >
+                      {t("qr.resetColors")}
+                    </Button>
+                  ) : null}
+                </div>
+                {warning ? (
+                  <Notice tone="warning">
+                    {t(warning === "inverted" ? "qr.warnInverted" : "qr.warnContrast")}
+                  </Notice>
+                ) : null}
               </div>
-            ) : null}
+            </Panel>
 
-            <div className="flex flex-col gap-1.5 border-t border-border pt-4">
-              <Segmented<EccLevel>
-                label={t("qr.ecl")}
-                value={ecl}
-                onChange={setEcl}
-                options={ECC_LEVELS.map((value) => ({ value, label: t(ECC_LABEL[value]) }))}
-              />
-              <p className="text-sm text-text-muted">{t("qr.eclHint")}</p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-              <Checkbox
-                label={t("qr.quiet")}
-                checked={quietZone}
-                onChange={(event) => setQuietZone(event.target.checked)}
-              />
-              <label className="flex min-w-48 flex-1 flex-col gap-1.5 text-sm font-medium">
-                {t("qr.displaySize", { px: displaySize })}
-                <input
-                  type="range"
-                  min={MIN_DISPLAY}
-                  max={MAX_DISPLAY}
-                  step={8}
-                  value={displaySize}
-                  onChange={(event) => setDisplaySize(Number(event.target.value))}
-                  className="h-11 w-full accent-primary sm:h-5"
-                />
-              </label>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-              <label className="flex items-center gap-2 text-sm font-medium">
-                <input
-                  type="color"
-                  value={foreground}
-                  onChange={(event) => setForeground(event.target.value)}
-                  className="h-11 w-12 cursor-pointer rounded-md border border-border-strong bg-surface p-0.5 sm:h-9"
-                />
-                {t("qr.foreground")}
-                <span className="font-mono text-text-muted">{foreground}</span>
-              </label>
-              <label className="flex items-center gap-2 text-sm font-medium">
-                <input
-                  type="color"
-                  value={background}
-                  onChange={(event) => setBackground(event.target.value)}
-                  className="h-11 w-12 cursor-pointer rounded-md border border-border-strong bg-surface p-0.5 sm:h-9"
-                />
-                {t("qr.background")}
-                <span className="font-mono text-text-muted">{background}</span>
-              </label>
-              {foreground !== DEFAULT_FOREGROUND || background !== DEFAULT_BACKGROUND ? (
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    setForeground(DEFAULT_FOREGROUND);
-                    setBackground(DEFAULT_BACKGROUND);
-                  }}
-                >
-                  {t("qr.resetColors")}
-                </Button>
-              ) : null}
-            </div>
-            {warning ? (
-              <Notice tone="warning">
-                {t(warning === "inverted" ? "qr.warnInverted" : "qr.warnContrast")}
-              </Notice>
-            ) : null}
-          </div>
-        </Panel>
-
-        <Panel title={t("qr.panelPreview")}>
-          <div className="flex flex-col gap-4 p-3">
-            <div className="flex min-h-64 items-center justify-center overflow-auto rounded-md border border-border bg-surface-muted p-3">
-              {qr ? (
-                <svg
-                  role="img"
-                  aria-label={t("qr.previewLabel")}
-                  data-testid="qr-svg"
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox={`0 0 ${total} ${total}`}
-                  shapeRendering="crispEdges"
-                  style={{ width: displaySize, maxWidth: "100%", height: "auto", aspectRatio: "1" }}
-                >
-                  <rect width={total} height={total} fill={background} />
-                  <path d={path} fill={foreground} />
-                </svg>
-              ) : (
-                <p className="text-text-muted">{t("qr.empty")}</p>
-              )}
-            </div>
-            <p role="status" className="sr-only">
-              {qr ? t("qr.announce") : ""}
-            </p>
-            {qr ? (
-              <>
-                <p className="text-sm text-text-muted tabular-nums">
-                  {t("qr.info", {
-                    version: qr.version,
-                    modules: qr.size,
-                    mask: qr.mask,
-                    mode: t(MODE_LABEL[qr.mode]),
-                  })}
+            <Panel title={t("qr.panelPreview")}>
+              <div className="flex flex-col gap-4 p-3">
+                <div className="flex min-h-64 items-center justify-center overflow-auto rounded-md border border-border bg-surface-muted p-3">
+                  {qr ? (
+                    <svg
+                      role="img"
+                      aria-label={t("qr.previewLabel")}
+                      data-testid="qr-svg"
+                      xmlns="http://www.w3.org/2000/svg"
+                      viewBox={`0 0 ${total} ${total}`}
+                      shapeRendering="crispEdges"
+                      style={{
+                        width: displaySize,
+                        maxWidth: "100%",
+                        height: "auto",
+                        aspectRatio: "1",
+                      }}
+                    >
+                      <rect width={total} height={total} fill={background} />
+                      <path d={path} fill={foreground} />
+                    </svg>
+                  ) : (
+                    <p className="text-text-muted">{t("qr.empty")}</p>
+                  )}
+                </div>
+                <p role="status" className="sr-only">
+                  {qr ? t("qr.announce") : ""}
                 </p>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    variant="primary"
-                    icon={<Download aria-hidden className="size-4" />}
-                    onClick={downloadSvg}
-                  >
-                    {t("qr.downloadSvg")}
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    icon={<Download aria-hidden className="size-4" />}
-                    onClick={() => void downloadPng()}
-                  >
-                    {t("qr.downloadPng")}
-                  </Button>
-                  <CopyButton
-                    variant="secondary"
-                    label={t("qr.copySvg")}
-                    text={() => toSvg(qr, render, displaySize)}
-                  />
-                  <Button
-                    variant="secondary"
-                    icon={<ImageIcon aria-hidden className="size-4" />}
-                    onClick={() => void copyImage()}
-                  >
-                    {imageCopied ? t("action.copied") : t("qr.copyImage")}
-                  </Button>
-                  <span role="status" className="sr-only">
-                    {imageCopied ? t("action.copied") : ""}
-                  </span>
-                </div>
-                <Segmented<string>
-                  label={t("qr.pngSize")}
-                  value={String(pngSize)}
-                  onChange={(value) => setPngSize(Number(value))}
-                  options={PNG_SIZES.map((size) => ({ value: String(size), label: `${size}px` }))}
-                />
-                <div className="divide-y divide-border rounded-md border border-border px-3">
-                  <ValueRow
-                    label={t("qr.payload")}
-                    value={shownPayload}
-                    noCopy={kind === "wifi"}
-                    muted
-                  />
-                </div>
-              </>
-            ) : null}
+                {qr ? (
+                  <>
+                    <p className="text-sm text-text-muted tabular-nums">
+                      {t("qr.info", {
+                        version: qr.version,
+                        modules: qr.size,
+                        mask: qr.mask,
+                        mode: t(MODE_LABEL[qr.mode]),
+                      })}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        variant="primary"
+                        icon={<Download aria-hidden className="size-4" />}
+                        onClick={downloadSvg}
+                      >
+                        {t("qr.downloadSvg")}
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        icon={<Download aria-hidden className="size-4" />}
+                        onClick={() => void downloadPng()}
+                      >
+                        {t("qr.downloadPng")}
+                      </Button>
+                      <CopyButton
+                        variant="secondary"
+                        label={t("qr.copySvg")}
+                        text={() => toSvg(qr, render, displaySize)}
+                      />
+                      <Button
+                        variant="secondary"
+                        icon={<ImageIcon aria-hidden className="size-4" />}
+                        onClick={() => void copyImage()}
+                      >
+                        {imageCopied ? t("action.copied") : t("qr.copyImage")}
+                      </Button>
+                      <span role="status" className="sr-only">
+                        {imageCopied ? t("action.copied") : ""}
+                      </span>
+                    </div>
+                    <Segmented<string>
+                      label={t("qr.pngSize")}
+                      value={String(pngSize)}
+                      onChange={(value) => setPngSize(Number(value))}
+                      options={PNG_SIZES.map((size) => ({
+                        value: String(size),
+                        label: `${size}px`,
+                      }))}
+                    />
+                    <div className="divide-y divide-border rounded-md border border-border px-3">
+                      <ValueRow
+                        label={t("qr.payload")}
+                        value={shownPayload}
+                        noCopy={kind === "wifi"}
+                        muted
+                      />
+                    </div>
+                  </>
+                ) : null}
+              </div>
+            </Panel>
           </div>
-        </Panel>
-      </div>
-      <div className="mt-3">
-        <Notice tone="info">{t("qr.privacy")}</Notice>
-      </div>
+          <div className="mt-3">
+            <Notice tone="info">{t("qr.privacy")}</Notice>
+          </div>
+        </>
+      )}
     </ToolShell>
   );
 }
