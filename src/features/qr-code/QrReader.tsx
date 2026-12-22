@@ -8,6 +8,7 @@ import { Panel } from "../../components/common/Panel";
 import { ValueRow } from "../../components/common/ValueRow";
 import type { MessageKey } from "../../i18n";
 import { useT } from "../../i18n/useT";
+import { trackUse } from "../../lib/analytics";
 import { cn } from "../../lib/cn";
 import type { Decoded } from "./core/decode";
 import { decodeAttempts } from "./core/decodeRunner";
@@ -109,6 +110,13 @@ export function QrReader() {
   const [found, setFound] = useState<Decoded | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [dragging, setDragging] = useState(false);
+  // Counts each new result once, however often the camera sees it. The text stays in memory.
+  const counted = useRef<string | null>(null);
+  useEffect(() => {
+    if (!found || counted.current === found.text) return;
+    counted.current = found.text;
+    trackUse();
+  }, [found]);
 
   const reset = () => {
     job.current?.abort();

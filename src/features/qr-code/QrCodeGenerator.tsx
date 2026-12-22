@@ -201,8 +201,8 @@ export function QrCodeGenerator() {
 
   // Typing only redraws the preview; the code counts as generated once it is taken out.
   const recordExport = (action: "copy" | "download_requested") => {
-    trackUse("qr-code");
-    trackOutput("qr-code", action);
+    trackUse();
+    trackOutput(action);
   };
 
   const downloadSvg = () => {
@@ -525,8 +525,9 @@ export function QrCodeGenerator() {
                         variant="secondary"
                         label={t("qr.copySvg")}
                         text={() => toSvg(qr, render, displaySize)}
+                        // CopyButton counts the output itself.
                         onCopied={(ok) => {
-                          if (ok) recordExport("copy");
+                          if (ok) trackUse();
                         }}
                       />
                       <Button

@@ -121,7 +121,7 @@ export function DualPaneTool({ tool, adapter, labels, extraNotice }: DualPaneToo
     }
     setActionError(null);
     patch(to, { text: result.value });
-    trackUse(tool.slug);
+    trackUse();
   };
   const copyInto = (to: Side) => {
     const from: Side = to === "right" ? "left" : "right";

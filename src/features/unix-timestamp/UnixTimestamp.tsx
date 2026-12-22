@@ -16,6 +16,7 @@ import { useSharedOptions } from "../../hooks/useSharedOptions";
 import { getGuide } from "../../i18n";
 import { formatNumber, formatRelative } from "../../i18n/format";
 import { useClipboard } from "../../hooks/useClipboard";
+import { trackOutput } from "../../lib/analytics";
 import { useDebounced } from "../../hooks/useDebounced";
 import { useT } from "../../i18n/useT";
 import { cn } from "../../lib/cn";
@@ -398,9 +399,10 @@ export function UnixTimestamp() {
                   items={CODE_LANGUAGES.map((language) => ({
                     label: t(CODE_LABEL[language]),
                     onSelect: () => {
-                      void copy(codeSnippet(language, instant.ms)).then((done) =>
-                        setCopiedCode(done ? language : null),
-                      );
+                      void copy(codeSnippet(language, instant.ms)).then((done) => {
+                        if (done) trackOutput("copy");
+                        setCopiedCode(done ? language : null);
+                      });
                     },
                   }))}
                 />

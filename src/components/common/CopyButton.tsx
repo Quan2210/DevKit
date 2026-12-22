@@ -1,6 +1,7 @@
 import { Check, Copy } from "lucide-react";
 import { useClipboard } from "../../hooks/useClipboard";
 import { useT } from "../../i18n/useT";
+import { trackOutput } from "../../lib/analytics";
 import { Button, type ButtonProps } from "./Button";
 import { IconButton } from "./IconButton";
 
@@ -30,7 +31,9 @@ export function CopyButton({
 
   const doCopy = async () => {
     const copied = await copy(typeof text === "function" ? text() : text);
+    // The caller goes first, so a use it reports is not counted a second time.
     onCopied?.(copied);
+    if (copied) trackOutput("copy");
   };
   const icon =
     state === "copied" ? (
