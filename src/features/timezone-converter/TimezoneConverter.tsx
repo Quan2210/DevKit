@@ -12,6 +12,7 @@ import { StatusBadge } from "../../components/common/StatusBadge";
 import { ValueRow } from "../../components/common/ValueRow";
 import { ToolShell } from "../../components/layout/ToolShell";
 import { useClipboard } from "../../hooks/useClipboard";
+import { trackOutput } from "../../lib/analytics";
 import { useDebounced } from "../../hooks/useDebounced";
 import { useIsClient } from "../../hooks/useIsClient";
 import { useSharedOptions } from "../../hooks/useSharedOptions";
@@ -193,7 +194,10 @@ export function TimezoneConverter() {
       format === "text"
         ? summaryText(views, timeline.common, shown)
         : views.map((view) => `${zoneLabel(view.zone)} ${view.iso}`).join("\n");
-    void copy(text).then((done) => setCopiedAll(done ? format : null));
+    void copy(text).then((done) => {
+      if (done) trackOutput("copy");
+      setCopiedAll(done ? format : null);
+    });
   };
 
   const sourceLabel = zoneLabel(source);

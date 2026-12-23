@@ -1,6 +1,6 @@
 # DevKit
 
-Bộ công cụ nhỏ gọn cho developer, chạy hoàn toàn trên trình duyệt. **Không backend, không database, không gửi dữ liệu ra ngoài**: mọi thứ bạn dán vào đều được xử lý ngay trên máy của bạn.
+Bộ công cụ nhỏ gọn cho developer, chạy hoàn toàn trên trình duyệt. **Nội dung bạn dán vào không rời khỏi máy**: mọi công cụ xử lý ngay trong trình duyệt. Bản chạy tại kunkit.quanman22102000.workers.dev gửi [thống kê lượt dùng ẩn danh](#thống-kê-lượt-dùng).
 
 ## Công cụ
 
@@ -23,6 +23,15 @@ Giao diện có sẵn chế độ sáng/tối và hỗ trợ đa ngôn ngữ.
 3. Dùng các nút ở giữa/trên đầu để chuyển chế độ, sao chép hoặc tải kết quả.
 
 Dữ liệu chỉ nằm trong bộ nhớ của trình duyệt; tắt tab là mất, không có gì được lưu trên server.
+
+## Thống kê lượt dùng
+
+Chỉ bản chạy tại `https://kunkit.quanman22102000.workers.dev` gửi số liệu về KunHub (`src/lib/analytics.ts`). Bản local, preview và GitHub Pages không gửi gì.
+
+- **Gửi:** tên công cụ (tên cố định trong danh mục; trang khác là `other`), loại thao tác (mở trang, dùng, sao chép, tải), thời điểm, loại thiết bị, mã sự kiện và mã phiên ngẫu nhiên.
+- **Một lượt dùng:** format JSON/XML, tải hoặc sao chép QR vừa tạo, đọc được một mã QR (tính mỗi lần). Công cụ khác tính một lần cho mỗi lượt mở trang, ở thao tác đầu tiên. Mỗi lần sao chép hoặc tải còn được đếm riêng.
+- **Không gửi:** nội dung nhập, kết quả, tên tệp, đường dẫn đầy đủ, query, hash. Không dùng cookie.
+- **Tắt trên một thiết bị:** mở Console, chạy `localStorage.setItem("kun:kunkit-production", "off")` rồi tải lại trang.
 
 ## Clone và chạy trên máy
 

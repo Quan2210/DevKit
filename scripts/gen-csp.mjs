@@ -31,7 +31,8 @@ const directives = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: https:",
   "font-src 'self'",
-  "connect-src 'self'",
+  // The one outside host: anonymous usage counts (src/lib/analytics.ts).
+  "connect-src 'self' https://kunhub.quanman22102000.workers.dev",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
