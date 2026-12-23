@@ -26,7 +26,7 @@ Dữ liệu chỉ nằm trong bộ nhớ của trình duyệt; tắt tab là m�
 
 ## Thống kê lượt dùng
 
-Chỉ bản chạy tại `https://kunkit.quanman22102000.workers.dev` gửi số liệu về KunHub (`src/lib/analytics.ts`). Bản local, preview và GitHub Pages không gửi gì.
+Chỉ bản chạy tại `https://kunkit.quanman22102000.workers.dev` gửi số liệu về KunHub (`src/lib/analytics.ts`). Bản local và preview không gửi gì. GitHub Pages chỉ chuyển hướng sang địa chỉ này (`redirect/index.html`).
 
 - **Gửi:** tên công cụ (tên cố định trong danh mục; trang khác là `other`), loại thao tác (mở trang, dùng, sao chép, tải), thời điểm, loại thiết bị, mã sự kiện và mã phiên ngẫu nhiên.
 - **Một lượt dùng:** format JSON/XML, tải hoặc sao chép QR vừa tạo, đọc được một mã QR (tính mỗi lần). Công cụ khác tính một lần cho mỗi lượt mở trang, ở thao tác đầu tiên. Mỗi lần sao chép hoặc tải còn được đếm riêng.
@@ -58,7 +58,7 @@ npm run build
 npm run serve
 ```
 
-Mở http://localhost:4173. Bản build nằm trong thư mục `stage/` và là site tĩnh, có thể đưa lên GitHub Pages, Cloudflare Pages hoặc bất kỳ static hosting nào.
+Mở http://localhost:4173. Bản build nằm trong thư mục `stage/` và là site tĩnh, có thể đưa lên Cloudflare hoặc bất kỳ static hosting nào.
 
 ### Deploy lên Cloudflare (gói Free)
 
@@ -68,7 +68,7 @@ Trong Cloudflare, chọn Workers & Pages, Create, nối repo GitHub, rồi đi�
 |---|---|
 | Build command | `npm run build` |
 | Deploy command | `npx wrangler deploy` (đọc `wrangler.jsonc`, phục vụ thư mục `stage/`) |
-| Build variables | `NODE_VERSION=22`, `VITE_SITE_URL=https://<tên-project>.pages.dev` |
+| Build variables | `NODE_VERSION=22`, `VITE_SITE_URL=<địa chỉ thật của site>`, vd `https://kunkit.quanman22102000.workers.dev` |
 
 Không đặt `VITE_BASE` (Cloudflare phục vụ ở gốc domain). Tên project trong `wrangler.jsonc` (`kunkit`) phải trùng tên project trên Cloudflare. Biến lúc build đặt ở **Build variables**, không phải ở Variables and Secrets.
 

@@ -6,7 +6,7 @@
   "compatibility_date": "2026-12-18",
   "assets": {
     "directory": "./stage",
-    // Unknown paths get stage/404.html, the same page GitHub Pages serves.
+    // Unknown paths get stage/404.html.
     "not_found_handling": "404-page",
   },
 }

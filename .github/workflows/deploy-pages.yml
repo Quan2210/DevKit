@@ -1,5 +1,6 @@
 name: Deploy to GitHub Pages
-# Deploys only what CI has already verified (typecheck, lint, unit tests, build checks, e2e) on main.
+# GitHub Pages only redirects old links to the Cloudflare site (redirect/index.html).
+# Deploys only what CI has already verified on main.
 on:
   workflow_run:
     workflows: [CI]
@@ -22,25 +23,16 @@ jobs:
        github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
-    env:
-      VITE_BASE: /DevKit/
-      VITE_SITE_URL: https://quan2210.github.io
     steps:
       - uses: actions/checkout@v4
         with:
           # The commit CI verified, not whatever main points at by now.
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - run: npm run check:seo
-      - run: npm run check:bundle
+      # 404.html is what GitHub Pages serves for every deep link.
+      - run: cp redirect/index.html redirect/404.html
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: stage
+          path: redirect
   deploy:
     needs: build
     runs-on: ubuntu-latest
