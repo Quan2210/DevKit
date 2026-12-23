@@ -14,6 +14,7 @@ import { IconButton } from "../common/IconButton";
 import { BotLayer } from "../mascot/BotLayer";
 import { BotLauncher } from "../mascot/BotLauncher";
 import { AppearanceMenu, openSettings } from "./AppearanceMenu";
+import { PlayLink } from "./PlayLink";
 import { QuickSearch } from "./QuickSearch";
 import { SidebarNav } from "./SidebarNav";
 import { ThemeSwitcher } from "./ThemeSwitcher";
@@ -114,6 +115,7 @@ export function AppShell({ children, tools = listedTools() }: AppShellProps) {
           <div className="flex min-w-0 flex-1 justify-end max-sm:ml-auto max-sm:flex-none">
             <QuickSearch tools={tools} />
           </div>
+          <PlayLink />
           <AppearanceMenu />
           <div className="max-sm:hidden">
             <ThemeSwitcher />

@@ -14,6 +14,7 @@ export const vi = {
   "nav.noResults": "Không có công cụ nào khớp “{query}”.",
   "nav.empty": "Chưa có công cụ nào được phát hành.",
   "nav.toggleSidebar": "Ẩn/hiện menu",
+  "nav.play": "Giải lao với KunPlay (mở tab mới)",
   "nav.quickSearch": "Tìm nhanh trang",
   "nav.quickSearchPlaceholder": "Tìm nhanh trang…",
   "nav.quickResults": "Kết quả tìm nhanh",
