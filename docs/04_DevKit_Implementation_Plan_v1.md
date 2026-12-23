@@ -176,7 +176,8 @@ Mỗi tool dùng `ToolShell`, `CodeEditor`/`Input`, `CopyButton`, `ErrorBanner`,
 ## M8 — Triển khai thử
 
 * **Bản thử (quyết định O3):** repo `Quan2210/DevKit` chuyển sang **public** rồi deploy GitHub Pages. `.github/workflows/deploy-pages.yml`: build với `VITE_BASE=/DevKit/`, `VITE_SITE_URL=https://quan2210.github.io` (chỉ origin), upload artifact → deploy Pages; `404.html` do build tạo theo Change 1.14c (không copy SPA fallback). **Trước khi đổi sang public phải rà: không secret, không dữ liệu riêng trong lịch sử git (hiện chỉ có docs). Đổi public là hành động công khai nên sẽ hỏi lại bạn đúng lúc làm.** GitHub Pages không đặt được HTTP header ⇒ CSP bằng `<meta>` đầu `<head>` với tập hash toàn site (Change 1.14b).
-* **Production (O3/O4):** khi bản thử ổn mới mua domain, rồi chuyển lên Cloudflare Pages (`_headers` đầy đủ, build command, `VITE_*`, domain). Trước đó canonical/sitemap dùng URL github.io.
+* **Cập nhật 2026-12-23:** bản chạy chính là Cloudflare (`https://kunkit.quanman22102000.workers.dev`). GitHub Pages không còn chạy app, chỉ chuyển hướng link cũ sang địa chỉ này (`redirect/index.html`, cũng được dùng làm `404.html`).
+* **Production (O3/O4):** khi bản thử ổn mới mua domain, rồi chuyển lên Cloudflare Pages (`_headers` đầy đủ, build command, `VITE_*`, domain).
 
 # 5. Data / API / Integration Impact
 
