@@ -3,6 +3,7 @@ import {
   Eye,
   FileText,
   FileUp,
+  FolderOpen,
   Globe,
   Monitor,
   PenLine,
@@ -14,7 +15,7 @@ import {
   Tablet,
   Undo2,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "../../components/common/Button";
 import { Checkbox } from "../../components/common/Checkbox";
 import { Dialog } from "../../components/common/Dialog";
@@ -42,6 +43,10 @@ import { readTextFile } from "../../lib/io/readText";
 import { STORAGE_KEYS } from "../../lib/storage";
 import { getTool } from "../../registry/tools.meta";
 import { countExternalResources, hasScript } from "./core/frame";
+import { inlineHtmlAssets, type InlinedPage } from "../file-set/assets";
+import { FileSetLayout, FileSetNotices } from "../file-set/FileList";
+import { useFileSet } from "../file-set/useFileSet";
+import { baseName, fromDataTransfer, fromFileList } from "../../lib/io/fileSet";
 import { DEVICE_WIDTH, HtmlFrame, type Device } from "./HtmlFrame";
 
 type View = "edit" | "split" | "preview";
@@ -54,7 +59,10 @@ const parseDevice = (raw: unknown): Device | undefined =>
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 /** Above this the preview updates on demand: re-rendering a huge document on every pause would freeze typing. */
 const LIVE_LIMIT = 1_000_000;
-const FILE_ACCEPT = ".html,.htm,.txt,text/html,text/plain";
+// Stylesheets and images can be picked along with the pages that use them.
+const FILE_ACCEPT = ".html,.htm,.txt,.css,text/html,text/plain,text/css,image/*";
+const LISTED = [".html", ".htm", ".txt"] as const;
+const readPage = (file: File) => readTextFile(file, MAX_FILE_BYTES);
 
 export function HtmlPreview() {
   const t = useT();
@@ -71,28 +79,78 @@ export function HtmlPreview() {
   const [allowExternal, setAllowExternal] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [cleared, setCleared] = useState<string | null>(null);
-  const [fileError, setFileError] = useState<string | null>(null);
+  const [replaced, setReplaced] = useState<string | null>(null);
+  // The editor still holds a file of a closed folder that the user has not edited since.
+  const [borrowed, setBorrowed] = useState(false);
+  const [inlined, setInlined] = useState<(InlinedPage & { assets: object }) | null>(null);
   const [dragging, setDragging] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
   const [manual, setManual] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
+  const folderInput = useRef<HTMLInputElement>(null);
   const editor = useRef<CodeEditorHandle>(null);
   const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  useDraft("html-preview", input, setInput);
+  const files = useFileSet({
+    extensions: LISTED,
+    preferred: "index.html",
+    noneMessage: t("files.noneHtml"),
+    read: readPage,
+    text: input,
+    setText: (text, listed) => {
+      setInput(text);
+      setBorrowed(listed);
+    },
+    onReplace: setReplaced,
+    onShow: (path, text) => {
+      setManual(text);
+      setCleared(null);
+      flashMessage(t("files.viewing", { name: path }));
+    },
+  });
+  // Nothing from an opened folder is remembered on the device.
+  useDraft(files.set || borrowed ? null : "html-preview", input, setInput);
+  /** The user's own change: from here on the text is theirs to remember. */
+  const edit = (text: string) => {
+    setInput(text);
+    if (!files.set) setBorrowed(false);
+  };
 
   const large = input.length > LIVE_LIMIT;
-  const debounced = useDebounced(input, 400);
-  const source = large ? manual : debounced;
+  // The text and the file it belongs to settle together, so paths are never resolved for another file.
+  const typed = useMemo(() => ({ text: input, path: files.active }), [input, files.active]);
+  const settled = useDebounced(typed, 400);
+  const source = large ? manual : settled.text;
+  const sourcePath = large ? files.active : settled.path;
 
   const effectiveView: View = narrow && view === "split" ? "edit" : view;
   const showPreview = effectiveView !== "edit";
+
+  const assets = files.set?.assets;
+  useEffect(() => {
+    if (!assets || sourcePath === null || !showPreview) return;
+    let current = true;
+    void inlineHtmlAssets(source, sourcePath, assets)
+      .catch(() => ({ html: source, missing: 0, tooBig: 0, failed: 1 }))
+      .then((page) => {
+        if (current) setInlined({ ...page, assets });
+      });
+    return () => {
+      current = false;
+    };
+  }, [assets, sourcePath, source, showPreview]);
+  const page = assets && inlined?.assets === assets ? inlined : null;
+
   const showEditor = effectiveView !== "preview";
   const verticalSplit = stacked && wide;
   const lines = input === "" ? 0 : input.split("\n").length;
   // On a phone the pane is the device: the size buttons are hidden and the page fills the screen.
   const frameDevice: Device = narrow ? "mobile" : device;
-  const blockedExternal = allowExternal ? 0 : countExternalResources(source);
+  // Linked stylesheets are part of the shown page, so their external URLs count too.
+  // Memoised: the shown page may carry megabytes of embedded files, and typing re-renders.
+  const shownPage = page?.html ?? source;
+  const externalCount = useMemo(() => countExternalResources(shownPage), [shownPage]);
+  const blockedExternal = allowExternal ? 0 : externalCount;
 
   const flashMessage = (message: string) => {
     setFlash(message);
@@ -100,14 +158,6 @@ export function HtmlPreview() {
     flashTimer.current = setTimeout(() => setFlash(null), 1500);
   };
   useEffect(() => () => clearTimeout(flashTimer.current), []);
-
-  const openFile = async (file: File | undefined) => {
-    if (!file) return;
-    const result = await readTextFile(file, MAX_FILE_BYTES);
-    if (!result.ok) return setFileError(result.error.message);
-    setFileError(null);
-    setInput(result.value);
-  };
 
   const clear = () => {
     if (input === "") return;
@@ -201,16 +251,53 @@ export function HtmlPreview() {
         className="sr-only"
         aria-label={t("html.open")}
         onChange={(event) => {
-          void openFile(event.target.files?.[0]);
+          files.open(fromFileList(event.target.files));
           event.target.value = ""; // allow opening the same file again
         }}
+        multiple
+      />
+      <input
+        ref={folderInput}
+        type="file"
+        tabIndex={-1}
+        className="sr-only"
+        aria-label={t("files.openFolder")}
+        onChange={(event) => {
+          files.open({ ...fromFileList(event.target.files), folder: true });
+          event.target.value = "";
+        }}
+        {...{ webkitdirectory: "" }}
       />
     </>
   ) : null;
 
   const notice = client ? (
     <div className="space-y-2">
-      {fileError ? <ErrorBanner title={fileError} /> : null}
+      {files.error ? <ErrorBanner title={files.error} /> : null}
+      <FileSetNotices files={files} />
+      {page && page.missing > 0 && showPreview ? (
+        <Notice tone="info">{t("files.missing", { count: page.missing })}</Notice>
+      ) : null}
+      {page && page.failed > 0 && showPreview ? (
+        <Notice tone="warning">{t("files.failed", { count: page.failed })}</Notice>
+      ) : null}
+      {page && page.tooBig > 0 && showPreview ? (
+        <Notice tone="warning">{t("files.tooBig", { count: page.tooBig })}</Notice>
+      ) : null}
+      {replaced !== null ? (
+        <UndoBar
+          message={t("files.replaced")}
+          onUndo={() =>
+            files.close(() => {
+              setInput(replaced);
+              setManual(replaced);
+              setBorrowed(false);
+              setReplaced(null);
+            })
+          }
+          onExpire={() => setReplaced(null)}
+        />
+      ) : null}
       {hasScript(input) && showPreview ? (
         <Notice tone="info">{t("html.scriptNotice")}</Notice>
       ) : null}
@@ -246,6 +333,7 @@ export function HtmlPreview() {
         {t("common.chars", { count: formatNumber(input.length) })}
       </span>
       <span className="tabular-nums">{t("html.lines", { count: formatNumber(lines) })}</span>
+      {files.modified.size > 0 ? <span>{t("files.memoryOnly")}</span> : null}
       <span role="status" className="sr-only">
         {flash}
       </span>
@@ -261,9 +349,14 @@ export function HtmlPreview() {
         onClick={() => fileInput.current?.click()}
       />
       <IconButton
+        label={t("files.openFolder")}
+        icon={<FolderOpen aria-hidden className={icon} />}
+        onClick={() => folderInput.current?.click()}
+      />
+      <IconButton
         label={t("action.sample")}
         icon={<FileText aria-hidden className={icon} />}
-        onClick={() => setInput(t("html.sample"))}
+        onClick={() => edit(t("html.sample"))}
       />
       <IconButton
         label={t("action.clear")}
@@ -285,12 +378,18 @@ export function HtmlPreview() {
   );
 
   const editorPanel = (
-    <Panel title={t("html.input")} toolbar={editorToolbar} expandable>
+    <Panel
+      title={files.active ? `${t("html.input")}: ${baseName(files.active)}` : t("html.input")}
+      toolbar={editorToolbar}
+      expandable
+    >
       <CodeEditor
+        // One editor per file: undo must never bring back another file's text.
+        key={files.editorKey}
         ref={editor}
         language="html"
         value={input}
-        onChange={setInput}
+        onChange={edit}
         ariaLabel={t("html.inputLabel")}
         placeholder={t("html.placeholder")}
       />
@@ -322,7 +421,12 @@ export function HtmlPreview() {
             items={[
               {
                 label: t("html.downloadHtml"),
-                onSelect: () => downloadText("page.html", input, "text/html;charset=utf-8"),
+                onSelect: () =>
+                  downloadText(
+                    files.active ? baseName(files.active) : "page.html",
+                    input,
+                    "text/html;charset=utf-8",
+                  ),
               },
             ]}
           />
@@ -330,14 +434,16 @@ export function HtmlPreview() {
       }
     >
       <HtmlFrame
-        html={source}
+        // With a folder open, only the page with its files embedded is ever shown: swapping the raw
+        // one for it right after can leave the frame on the raw document.
+        html={assets ? (page?.html ?? "") : source}
         device={frameDevice}
         allowExternal={allowExternal}
         busy={!large && source !== input}
         empty={
           <div className="space-y-3 text-text-muted">
             <p>{t("html.previewEmpty")}</p>
-            <Button onClick={() => setInput(t("html.sample"))}>{t("html.insertSample")}</Button>
+            <Button onClick={() => edit(t("html.sample"))}>{t("html.insertSample")}</Button>
           </div>
         }
       />
@@ -377,9 +483,9 @@ export function HtmlPreview() {
         enabled={client}
         dragging={dragging}
         onDragging={setDragging}
-        onDropFile={(file) => void openFile(file)}
+        onDropData={(data) => files.openDropped(fromDataTransfer(data))}
       >
-        {workspace()}
+        <FileSetLayout files={files}>{workspace()}</FileSetLayout>
       </HtmlWorkspace>
 
       <Dialog
@@ -411,18 +517,18 @@ interface WorkspaceProps {
   enabled: boolean;
   dragging: boolean;
   onDragging: (dragging: boolean) => void;
-  onDropFile: (file: File | undefined) => void;
+  onDropData: (data: DataTransfer | null) => void;
   children: React.ReactNode;
 }
 
 /** Workspace with file drag-and-drop. Listeners live in an effect so static elements carry no handlers. */
-function HtmlWorkspace({ enabled, dragging, onDragging, onDropFile, children }: WorkspaceProps) {
+function HtmlWorkspace({ enabled, dragging, onDragging, onDropData, children }: WorkspaceProps) {
   const t = useT();
   const node = useRef<HTMLDivElement>(null);
-  const callbacks = useRef({ onDragging, onDropFile });
+  const callbacks = useRef({ onDragging, onDropData });
 
   useEffect(() => {
-    callbacks.current = { onDragging, onDropFile };
+    callbacks.current = { onDragging, onDropData };
   });
 
   useEffect(() => {
@@ -442,7 +548,7 @@ function HtmlWorkspace({ enabled, dragging, onDragging, onDropFile, children }: 
       if (!hasFiles(event)) return;
       event.preventDefault();
       callbacks.current.onDragging(false);
-      callbacks.current.onDropFile(event.dataTransfer?.files[0]);
+      callbacks.current.onDropData(event.dataTransfer);
     };
     element.addEventListener("dragover", over);
     element.addEventListener("dragleave", leave);

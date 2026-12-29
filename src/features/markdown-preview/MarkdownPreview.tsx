@@ -4,6 +4,7 @@ import {
   Eye,
   FileText,
   FileUp,
+  FolderOpen,
   Image as ImageIcon,
   PenLine,
   Redo2,
@@ -35,12 +36,17 @@ import { useT } from "../../i18n/useT";
 import { copyText } from "../../lib/io/clipboard";
 import { downloadText } from "../../lib/io/download";
 import { STORAGE_KEYS } from "../../lib/storage";
+import { fail, type ToolError } from "../../lib/result";
 import { textStats } from "../../lib/text/stats";
 import { getTool } from "../../registry/tools.meta";
 import { buildHtmlDocument } from "./core/exportHtml";
 import { checkFileSize, decodeMarkdownFile } from "./core/readFile";
 import { PreviewPane } from "./PreviewPane";
 import { useMarkdownRender } from "./useMarkdownRender";
+import { loadImages } from "../file-set/assets";
+import { FileSetLayout, FileSetNotices } from "../file-set/FileList";
+import { useFileSet } from "../file-set/useFileSet";
+import { baseName, fromDataTransfer, fromFileList, resolvePath } from "../../lib/io/fileSet";
 
 type View = "edit" | "split" | "preview";
 
@@ -51,7 +57,9 @@ const parseView = (raw: unknown): View | undefined =>
 const MAX_DRAFT = 1_000_000;
 /** Word statistics on very large text would block typing, so only characters are shown above this. */
 const STATS_LIMIT = 500_000;
-const FILE_ACCEPT = ".md,.markdown,.txt,text/markdown,text/plain";
+// Images can be picked along with the documents that show them.
+const FILE_ACCEPT = ".md,.markdown,.txt,text/markdown,text/plain,image/*";
+const LISTED = [".md", ".markdown", ".txt"] as const;
 
 export function MarkdownPreview() {
   const t = useT();
@@ -79,16 +87,24 @@ export function MarkdownPreview() {
   const [allowExternal, setAllowExternal] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [cleared, setCleared] = useState<string | null>(null);
-  const [fileError, setFileError] = useState<string | null>(null);
+  const [replaced, setReplaced] = useState<string | null>(null);
+  const [local, setLocal] = useState<{
+    images: Record<string, string> | undefined;
+    missing: number;
+    tooBig: number;
+    failed: number;
+    assets: object;
+  } | null>(null);
   const [dragging, setDragging] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const folderInput = useRef<HTMLInputElement>(null);
   const editor = useRef<CodeEditorHandle>(null);
   const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const effectiveView: View = narrow && view === "split" ? "edit" : view;
   const showPreview = effectiveView !== "edit";
-  const rendered = useMarkdownRender(input, allowExternal, showPreview);
+  const rendered = useMarkdownRender(input, allowExternal, showPreview, local?.images);
 
   const statsSource = useDebounced(input, 300);
   const stats = useMemo(
@@ -110,7 +126,7 @@ export function MarkdownPreview() {
   };
   const edit = (text: string) => {
     setTyped(text);
-    saveDraft(text);
+    if (!files.set) saveDraft(text);
   };
 
   const flashMessage = (message: string) => {
@@ -124,7 +140,7 @@ export function MarkdownPreview() {
     clearTimeout(draftSaver.current);
     if (enabled) {
       setDraftEnabled(true);
-      if (input.length <= MAX_DRAFT) setDraft(input);
+      if (!files.set && input.length <= MAX_DRAFT) setDraft(input);
     } else {
       setTyped(input); // keep what is on screen, then forget the stored copy
       removeDraft();
@@ -132,18 +148,64 @@ export function MarkdownPreview() {
     }
   };
 
-  const openFile = async (file: File | undefined) => {
-    if (!file) return;
+  const readDocument = async (file: File) => {
     const size = checkFileSize(file.size);
-    if (!size.ok) return setFileError(size.error.message);
+    if (!size.ok) return size;
     try {
-      const decoded = decodeMarkdownFile(await file.arrayBuffer());
-      if (!decoded.ok) return setFileError(decoded.error.message);
-      setFileError(null);
-      edit(decoded.value);
+      return decodeMarkdownFile(await file.arrayBuffer());
     } catch {
-      setFileError(t("markdown.fileReadFailed"));
+      return fail<ToolError>({ kind: "validation", message: t("markdown.fileReadFailed") });
     }
+  };
+
+  const files = useFileSet({
+    extensions: LISTED,
+    preferred: "README.md",
+    noneMessage: t("files.noneMarkdown"),
+    read: readDocument,
+    text: input,
+    // Not `edit`: while a list is being opened it would still see the closed state and save.
+    setText: (text, listed) => {
+      setTyped(text);
+      if (!listed) saveDraft(text);
+    },
+    onReplace: setReplaced,
+    onShow: (path) => {
+      setCleared(null);
+      flashMessage(t("files.viewing", { name: path }));
+    },
+  });
+
+  // Images next to the document are loaded from the opened files and embedded in the preview.
+  const assets = files.set?.assets;
+  const activePath = files.active;
+  const refsKey =
+    assets && activePath !== null ? JSON.stringify([activePath, rendered.localRefs]) : "";
+  useEffect(() => {
+    if (!assets || refsKey === "") return;
+    let current = true;
+    const [path, refs] = JSON.parse(refsKey) as [string, string[]];
+    void loadImages(refs, path, assets)
+      .catch(() => ({ images: {}, missing: 0, tooBig: 0, failed: refs.length }))
+      .then((loaded) => {
+        // No images: keep the option unset, so the document is not rendered a second time.
+        const images = Object.keys(loaded.images).length > 0 ? loaded.images : undefined;
+        if (current) setLocal({ ...loaded, images, assets });
+      });
+    return () => {
+      current = false;
+    };
+  }, [assets, refsKey]);
+  if (local && !assets) setLocal(null);
+
+  /** A relative link to another opened document switches to it instead of leaving the page. */
+  const followLink = (href: string) => {
+    if (!files.set || files.active === null) return false;
+    const path = resolvePath(files.active, href);
+    if (path === null) return false;
+    if (files.set.listed.some((item) => item.path === path)) files.select(path);
+    else flashMessage(t("files.notInSet"));
+    return true;
   };
 
   const clear = () => {
@@ -155,10 +217,15 @@ export function MarkdownPreview() {
   /** Reuses the preview when it is current; otherwise renders off the main thread. Null on failure. */
   const exportHtml = async () => {
     try {
-      const result =
+      let result =
         showPreview && !rendered.pending && !rendered.failed
           ? rendered
           : await rendered.renderNow(input, allowExternal);
+      // The preview may not have loaded the images yet (or be hidden): the export must still hold them.
+      if (files.set && files.active !== null && result.localRefs?.length) {
+        const { images } = await loadImages(result.localRefs, files.active, files.set.assets);
+        result = await rendered.renderNow(input, allowExternal, images);
+      }
       return { body: result.html, title: result.headings[0]?.text ?? t("markdown.htmlTitle") };
     } catch {
       flashMessage(t("markdown.exportFailed"));
@@ -238,9 +305,22 @@ export function MarkdownPreview() {
         className="sr-only"
         aria-label={t("markdown.open")}
         onChange={(event) => {
-          void openFile(event.target.files?.[0]);
+          files.open(fromFileList(event.target.files));
           event.target.value = ""; // allow opening the same file again
         }}
+        multiple
+      />
+      <input
+        ref={folderInput}
+        type="file"
+        tabIndex={-1}
+        className="sr-only"
+        aria-label={t("files.openFolder")}
+        onChange={(event) => {
+          files.open({ ...fromFileList(event.target.files), folder: true });
+          event.target.value = "";
+        }}
+        {...{ webkitdirectory: "" }}
       />
     </>
   ) : null;
@@ -251,6 +331,11 @@ export function MarkdownPreview() {
         label={t("markdown.open")}
         icon={<FileUp aria-hidden className={icon} />}
         onClick={() => fileInput.current?.click()}
+      />
+      <IconButton
+        label={t("files.openFolder")}
+        icon={<FolderOpen aria-hidden className={icon} />}
+        onClick={() => folderInput.current?.click()}
       />
       <IconButton
         label={t("action.sample")}
@@ -305,7 +390,12 @@ export function MarkdownPreview() {
         items={[
           {
             label: t("markdown.downloadMd"),
-            onSelect: () => downloadText("document.md", input, "text/markdown;charset=utf-8"),
+            onSelect: () =>
+              downloadText(
+                files.active ? baseName(files.active) : "document.md",
+                input,
+                "text/markdown;charset=utf-8",
+              ),
           },
           {
             label: t("markdown.downloadHtml"),
@@ -341,7 +431,30 @@ export function MarkdownPreview() {
           </div>
         </Notice>
       ) : null}
-      {fileError ? <ErrorBanner title={fileError} /> : null}
+      {files.error ? <ErrorBanner title={files.error} /> : null}
+      <FileSetNotices files={files} />
+      {local && local.missing > 0 && showPreview ? (
+        <Notice tone="info">{t("files.missing", { count: local.missing })}</Notice>
+      ) : null}
+      {local && local.failed > 0 && showPreview ? (
+        <Notice tone="warning">{t("files.failed", { count: local.failed })}</Notice>
+      ) : null}
+      {local && local.tooBig > 0 && showPreview ? (
+        <Notice tone="warning">{t("files.tooBig", { count: local.tooBig })}</Notice>
+      ) : null}
+      {replaced !== null ? (
+        <UndoBar
+          message={t("files.replaced")}
+          onUndo={() =>
+            files.close(() => {
+              setTyped(replaced);
+              saveDraft(replaced);
+              setReplaced(null);
+            })
+          }
+          onExpire={() => setReplaced(null)}
+        />
+      ) : null}
       {rendered.failed ? <ErrorBanner title={t("markdown.renderFailed")} /> : null}
       {draftEnabled ? <Notice tone="info">{t("markdown.draftHint")}</Notice> : null}
       {draftTooLarge ? <Notice tone="warning">{t("markdown.draftTooLarge")}</Notice> : null}
@@ -378,6 +491,7 @@ export function MarkdownPreview() {
       {rendered.pending && input !== "" ? (
         <span className="text-text-muted">{t("markdown.updating")}</span>
       ) : null}
+      {files.modified.size > 0 ? <span>{t("files.memoryOnly")}</span> : null}
       <span role="status" className="sr-only">
         {flash}
       </span>
@@ -399,65 +513,77 @@ export function MarkdownPreview() {
         enabled={client}
         dragging={dragging}
         onDragging={setDragging}
-        onDropFile={(file) => void openFile(file)}
+        onDropData={(data) => files.openDropped(fromDataTransfer(data))}
       >
-        {(() => {
-          const editorPanel = (
-            <Panel title={t("markdown.input")} toolbar={editorToolbar} expandable>
-              <CodeEditor
-                ref={editor}
-                language="markdown"
-                value={input}
-                onChange={edit}
-                ariaLabel={t("markdown.inputLabel")}
-                placeholder={t("markdown.placeholder")}
-              />
-            </Panel>
-          );
-          const previewPanel = (
-            <Panel
-              title={t("markdown.preview")}
-              expandable
-              actions={
-                <>
-                  <MenuButton
-                    label={t("markdown.toc")}
-                    emptyLabel={t("markdown.tocEmpty")}
-                    items={rendered.headings.map((heading) => ({
-                      label: heading.text,
-                      indent: heading.depth - 1,
-                      onSelect: () =>
-                        document.getElementById(heading.id)?.scrollIntoView({ block: "start" }),
-                    }))}
-                  />
-                  {exportMenus}
-                </>
-              }
-            >
-              <PreviewPane
-                html={rendered.html}
-                docWidth={docWidth}
-                busy={rendered.pending}
-                empty={
-                  <div className="space-y-3 text-text-muted">
-                    <p>{t("markdown.previewEmpty")}</p>
-                    <Button onClick={() => edit(t("markdown.sample"))}>
-                      {t("markdown.insertSample")}
-                    </Button>
-                  </div>
+        <FileSetLayout files={files}>
+          {(() => {
+            const editorPanel = (
+              <Panel
+                title={
+                  files.active
+                    ? `${t("markdown.input")}: ${baseName(files.active)}`
+                    : t("markdown.input")
                 }
-              />
-            </Panel>
-          );
-          if (effectiveView === "split") {
-            return <SplitWorkspace left={editorPanel} right={previewPanel} />;
-          }
-          return (
-            <div className="h-[70dvh] lg:h-full lg:min-h-[24rem] [&>section]:h-full">
-              {effectiveView === "edit" ? editorPanel : previewPanel}
-            </div>
-          );
-        })()}
+                toolbar={editorToolbar}
+                expandable
+              >
+                <CodeEditor
+                  key={files.editorKey} // one editor per file: undo never crosses files
+                  ref={editor}
+                  language="markdown"
+                  value={input}
+                  onChange={edit}
+                  ariaLabel={t("markdown.inputLabel")}
+                  placeholder={t("markdown.placeholder")}
+                />
+              </Panel>
+            );
+            const previewPanel = (
+              <Panel
+                title={t("markdown.preview")}
+                expandable
+                actions={
+                  <>
+                    <MenuButton
+                      label={t("markdown.toc")}
+                      emptyLabel={t("markdown.tocEmpty")}
+                      items={rendered.headings.map((heading) => ({
+                        label: heading.text,
+                        indent: heading.depth - 1,
+                        onSelect: () =>
+                          document.getElementById(heading.id)?.scrollIntoView({ block: "start" }),
+                      }))}
+                    />
+                    {exportMenus}
+                  </>
+                }
+              >
+                <PreviewPane
+                  html={rendered.html}
+                  docWidth={docWidth}
+                  busy={rendered.pending}
+                  onLink={followLink}
+                  empty={
+                    <div className="space-y-3 text-text-muted">
+                      <p>{t("markdown.previewEmpty")}</p>
+                      <Button onClick={() => edit(t("markdown.sample"))}>
+                        {t("markdown.insertSample")}
+                      </Button>
+                    </div>
+                  }
+                />
+              </Panel>
+            );
+            if (effectiveView === "split") {
+              return <SplitWorkspace left={editorPanel} right={previewPanel} />;
+            }
+            return (
+              <div className="h-[70dvh] lg:h-full lg:min-h-[24rem] [&>section]:h-full">
+                {effectiveView === "edit" ? editorPanel : previewPanel}
+              </div>
+            );
+          })()}
+        </FileSetLayout>
       </MarkdownWorkspace>
 
       <Dialog
@@ -489,7 +615,7 @@ interface WorkspaceProps {
   enabled: boolean;
   dragging: boolean;
   onDragging: (dragging: boolean) => void;
-  onDropFile: (file: File | undefined) => void;
+  onDropData: (data: DataTransfer | null) => void;
   children: ReactNode;
 }
 
@@ -498,15 +624,15 @@ function MarkdownWorkspace({
   enabled,
   dragging,
   onDragging,
-  onDropFile,
+  onDropData,
   children,
 }: WorkspaceProps) {
   const t = useT();
   const node = useRef<HTMLDivElement>(null);
-  const callbacks = useRef({ onDragging, onDropFile });
+  const callbacks = useRef({ onDragging, onDropData });
 
   useEffect(() => {
-    callbacks.current = { onDragging, onDropFile };
+    callbacks.current = { onDragging, onDropData };
   });
 
   useEffect(() => {
@@ -526,7 +652,7 @@ function MarkdownWorkspace({
       if (!hasFiles(event)) return;
       event.preventDefault();
       callbacks.current.onDragging(false);
-      callbacks.current.onDropFile(event.dataTransfer?.files[0]);
+      callbacks.current.onDropData(event.dataTransfer);
     };
     element.addEventListener("dragover", over);
     element.addEventListener("dragleave", leave);

@@ -18,7 +18,7 @@ test("typing in a ~1 MB document in Split view stays responsive, and the preview
   const block =
     "## Heading\n\nParagraph with **bold** and `code` and a [link](https://example.com).\n\n- item one\n- item two\n\n";
   const big = block.repeat(Math.ceil(1_000_000 / block.length));
-  await page.locator("input[type=file]").setInputFiles({
+  await page.locator("input[type=file][multiple]").setInputFiles({
     name: "big.md",
     mimeType: "text/markdown",
     buffer: Buffer.from(big),

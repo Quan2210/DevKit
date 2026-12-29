@@ -12,10 +12,12 @@ export interface PreviewPaneProps {
   /** Shown when there is nothing to preview. */
   empty: ReactNode;
   busy: boolean;
+  /** Return true when the link was handled inside the tool. */
+  onLink?: (href: string) => boolean;
 }
 
 /** The rendered document, with a Copy button added to every code block after each render. */
-export function PreviewPane({ html, docWidth, empty, busy }: PreviewPaneProps) {
+export function PreviewPane({ html, docWidth, empty, busy, onLink }: PreviewPaneProps) {
   const t = useT();
   const container = useRef<HTMLDivElement>(null);
 
@@ -40,6 +42,17 @@ export function PreviewPane({ html, docWidth, empty, busy }: PreviewPaneProps) {
       root.querySelectorAll(".md-copy-code").forEach((button) => button.remove());
     };
   }, [html, t]);
+
+  useEffect(() => {
+    const root = container.current;
+    if (!root || !onLink) return;
+    const onClick = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      if (link && onLink(link.getAttribute("href")!)) event.preventDefault();
+    };
+    root.addEventListener("click", onClick);
+    return () => root.removeEventListener("click", onClick);
+  }, [html, onLink]);
 
   return (
     <div

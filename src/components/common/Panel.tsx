@@ -64,7 +64,7 @@ export function Panel({
         <h2 id={headingId} className="text-sm font-semibold">
           {title}
         </h2>
-        <div className="flex items-center gap-1">
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-1">
           {actions}
           {expandable ? (
             <IconButton

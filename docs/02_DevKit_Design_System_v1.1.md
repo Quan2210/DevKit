@@ -505,5 +505,6 @@ Skill `frontend-design` thiên về thiết kế có cá tính, tránh "mặc đ
 | 2026-12-17 | Behavior | **List Utilities**: regex lọc và đầu vào ≥ 200 000 ký tự chạy trong Web Worker có timeout, giữ "Kết quả trước đó" trong lúc chờ (thay cho nút "Áp dụng" của spec §2.1) | Ô nhập không được mất phản hồi; regex thảm hoạ phải dừng được (cùng cơ chế JSON `$regex`) | Ghi nhận |
 | 2026-12-17 | Nhóm | **List Utilities** thuộc nhóm "Viết và tài liệu" (xử lý danh sách chữ thường), **Time Zone Converter** thuộc "Thời gian", **String Escape** thuộc "Lập trình", **QR Code** thuộc "Trình tạo" | Phân nhóm theo việc người dùng đang làm | Ghi nhận |
 | 2026-12-23 | Layout | Top nav thêm nút icon con bọ (`PlayLink`) trước nút Giao diện: mở trang mini game KunPlay (dự án riêng) ở tab mới, `rel="noopener noreferrer"`; link chỉ kèm `ref=devkit`, ngôn ngữ và chế độ sáng/tối, không gửi nội dung của tool | Yêu cầu đi từ DevKit sang KunPlay | Đã duyệt (2026-12-23) |
+| 2026-12-29 | Component | HTML/Markdown Preview mở được thư mục và nhiều tệp: thêm `FileSetLayout` (cột danh sách tệp 15rem/12rem, dưới `lg` là nút xổ xuống) theo `docs/design/preview-file-list-spec.md`; dấu “đã sửa” là chấm `primary`; hàng nút đầu `Panel` được xuống dòng khi ô hẹp | Yêu cầu chọn tệp để xem | Đã duyệt (2026-12-29) |
 
 *(Bổ sung dòng mới cho mỗi sai khác trong quá trình thiết kế/implement.)*

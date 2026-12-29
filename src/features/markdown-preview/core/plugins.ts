@@ -69,7 +69,13 @@ const DATA_IMAGE = /^data:image\/(?:png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]*$/
  * placeholder that has no `src` at all, so the browser cannot make a request. External images only
  * keep their source when the user explicitly opts in, and then without a referrer.
  */
-export function rehypeImagePolicy(options: { allowExternalImages: boolean }) {
+export function rehypeImagePolicy(options: {
+  allowExternalImages: boolean;
+  /** Images of the opened files, by the `src` as written; only inline raster data is accepted. */
+  localImages?: Record<string, string>;
+  /** Collects the relative sources seen, so the caller can load them. */
+  localRefs?: Set<string>;
+}) {
   return (tree: HastRoot) => {
     visit(tree, "element", (node: Element) => {
       if (node.tagName !== "img") return;
@@ -77,6 +83,18 @@ export function rehypeImagePolicy(options: { allowExternalImages: boolean }) {
       const alt = String(node.properties?.alt ?? "").trim();
 
       if (DATA_IMAGE.test(src)) return;
+
+      if (src !== "" && !src.startsWith("//") && !/^[a-z][a-z0-9+.-]*:/i.test(src)) {
+        options.localRefs?.add(src);
+        const local =
+          options.localImages && Object.hasOwn(options.localImages, src)
+            ? options.localImages[src]!
+            : "";
+        if (DATA_IMAGE.test(local)) {
+          node.properties = { ...node.properties, src: local };
+          return;
+        }
+      }
 
       const external = /^https?:\/\//i.test(src) || src.startsWith("//");
       if (external && options.allowExternalImages) {

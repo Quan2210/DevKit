@@ -21,6 +21,8 @@ import { sanitizeSchema } from "./sanitize-schema";
 export interface RenderOptions {
   /** Let http(s) images load (each one makes a request). Off by default for privacy. */
   allowExternalImages?: boolean;
+  /** Data URLs for relative image sources (files the user opened). */
+  localImages?: Record<string, string>;
 }
 
 export interface RenderResult {
@@ -29,6 +31,8 @@ export interface RenderResult {
   headings: HeadingEntry[];
   /** True when the source contained raw HTML, which is never rendered. */
   droppedHtml: boolean;
+  /** Relative image sources in the document; absent when there are none. */
+  localRefs?: string[];
 }
 
 /**
@@ -40,10 +44,11 @@ export interface RenderResult {
  */
 export async function renderMarkdown(
   source: string,
-  { allowExternalImages = false }: RenderOptions = {},
+  { allowExternalImages = false, localImages }: RenderOptions = {},
 ): Promise<RenderResult> {
   const counts = { rawHtml: 0 };
   const state = { headings: [] as HeadingEntry[] };
+  const localRefs = new Set<string>();
 
   const file = await unified()
     .use(remarkParse)
@@ -61,11 +66,16 @@ export async function renderMarkdown(
     .use(rehypeSanitize, sanitizeSchema)
     .use(rehypeLinkPolicy)
     .use(rehypeTaskLabels)
-    .use(rehypeImagePolicy, { allowExternalImages })
+    .use(rehypeImagePolicy, { allowExternalImages, localImages, localRefs })
     .use(rehypeHighlight)
     .use(rehypeHeadings, state)
     .use(rehypeStringify)
     .process(source);
 
-  return { html: String(file), headings: state.headings, droppedHtml: counts.rawHtml > 0 };
+  return {
+    html: String(file),
+    headings: state.headings,
+    droppedHtml: counts.rawHtml > 0,
+    ...(localRefs.size > 0 ? { localRefs: [...localRefs] } : {}),
+  };
 }
