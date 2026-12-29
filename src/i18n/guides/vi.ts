@@ -242,6 +242,7 @@ export const viGuides: Record<string, GuideBlock[]> = {
     {
       type: "ul",
       items: [
+        "Chọn nhiều tệp, bấm Mở thư mục hoặc kéo thả thư mục để có danh sách tệp rồi bấm vào tệp cần xem. CSS, ảnh và font đường dẫn tương đối được lấy từ chính các tệp đã mở; liên kết giữa các trang trong bản xem trước không bấm được. Bản sửa chỉ giữ trong bộ nhớ, không ghi xuống đĩa.",
         "Dán hoặc viết HTML ở ô soạn, bản xem trước cập nhật sau khi bạn ngừng gõ. Mở tệp .html từ máy hoặc kéo thả vào ô soạn; tệp chỉ được đọc trong trình duyệt.",
         "Chọn Điện thoại (375 px), Máy tính bảng (768 px) hoặc Máy tính để kiểm tra bố cục responsive và media query.",
         "Dùng Soạn / Chia đôi / Xem để đổi bố cục, Xếp dọc để đặt ô soạn phía trên, và nút mở rộng để xem toàn màn hình.",
@@ -280,6 +281,7 @@ export const viGuides: Record<string, GuideBlock[]> = {
         "Viết hoặc dán Markdown ở ô soạn và xem kết quả ngay bên cạnh. Trên màn hình nhỏ, dùng nút Soạn/Xem để chuyển.",
         "Hỗ trợ CommonMark và GFM: tiêu đề, danh sách, danh sách việc cần làm, bảng, gạch ngang chữ, đoạn mã có tô màu, trích dẫn, liên kết, chú thích cuối trang.",
         "Mở file .md từ máy hoặc kéo thả vào ô soạn; file được đọc ngay trong trình duyệt, không tải lên đâu cả.",
+        "Chọn nhiều file hoặc bấm Mở thư mục để có danh sách tệp bên trái rồi bấm vào tệp cần xem. Ảnh đường dẫn tương đối (PNG, JPEG, GIF, WebP) lấy từ chính các tệp đã mở, và liên kết tới tệp .md khác sẽ chuyển sang tệp đó. Bản sửa chỉ giữ trong bộ nhớ, không ghi xuống đĩa.",
         "Sao chép hoặc tải về Markdown và HTML. HTML xuất ra đã được làm sạch.",
       ],
     },

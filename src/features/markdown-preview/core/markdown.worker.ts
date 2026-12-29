@@ -4,6 +4,7 @@ export interface WorkerRequest {
   id: number;
   source: string;
   allowExternalImages: boolean;
+  localImages?: Record<string, string>;
 }
 
 export type WorkerResponse =
@@ -17,12 +18,12 @@ const scope = self as unknown as {
 };
 
 scope.onmessage = async (event) => {
-  const { id, source, allowExternalImages } = event.data;
+  const { id, source, allowExternalImages, localImages } = event.data;
   try {
     scope.postMessage({
       id,
       ok: true,
-      result: await renderMarkdown(source, { allowExternalImages }),
+      result: await renderMarkdown(source, { allowExternalImages, localImages }),
     });
   } catch {
     scope.postMessage({ id, ok: false });

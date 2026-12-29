@@ -95,7 +95,7 @@ test.describe("Markdown Preview in a real browser", () => {
   test("opening a file and dropping a file each insert the content once", async ({ page }) => {
     await page.goto("tools/markdown-preview/");
     await ready(page);
-    await page.locator("input[type=file]").setInputFiles({
+    await page.locator("input[type=file][multiple]").setInputFiles({
       name: "a.md",
       mimeType: "text/markdown",
       buffer: Buffer.from("# From file\n"),

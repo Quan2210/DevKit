@@ -94,6 +94,7 @@ export function createRenderer(): Renderer {
           id,
           source,
           allowExternalImages: options.allowExternalImages ?? false,
+          localImages: options.localImages,
         };
         try {
           worker!.postMessage(request);

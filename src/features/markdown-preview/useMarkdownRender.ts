@@ -8,18 +8,24 @@ export interface MarkdownRenderState {
   html: string;
   headings: HeadingEntry[];
   droppedHtml: boolean;
+  localRefs: string[];
   /** The last render failed; `html` is the previous successful one. */
   failed: boolean;
   /** The shown preview is older than the current input. */
   pending: boolean;
   /** Render outside the preview cycle (used by export when the preview is not current). */
-  renderNow: (source: string, allowExternalImages: boolean) => Promise<RenderResult>;
+  renderNow: (
+    source: string,
+    allowExternalImages: boolean,
+    localImages?: Record<string, string>,
+  ) => Promise<RenderResult>;
 }
 
 interface Rendered {
   html: string;
   headings: HeadingEntry[];
   droppedHtml: boolean;
+  localRefs?: string[];
   failed: boolean;
   forSource: string | null;
   forExternal: boolean;
@@ -45,6 +51,7 @@ export function useMarkdownRender(
   source: string,
   allowExternalImages: boolean,
   enabled: boolean,
+  localImages?: Record<string, string>,
 ): MarkdownRenderState {
   const debounced = useDebounced(source, debounceFor(source.length));
   const [renderer] = useState(createRenderer);
@@ -58,7 +65,7 @@ export function useMarkdownRender(
   useEffect(() => {
     if (!enabled) return;
     let current = true;
-    renderer.render(debounced, { allowExternalImages }).then(
+    renderer.render(debounced, { allowExternalImages, localImages }).then(
       (result) => {
         if (current) {
           setRendered({
@@ -84,15 +91,17 @@ export function useMarkdownRender(
       current = false;
       renderer.cancel();
     };
-  }, [debounced, allowExternalImages, enabled, renderer]);
+  }, [debounced, allowExternalImages, localImages, enabled, renderer]);
 
   const upToDate = rendered.forSource === source && rendered.forExternal === allowExternalImages;
   return {
     html: rendered.html,
     headings: rendered.headings,
     droppedHtml: rendered.droppedHtml,
+    localRefs: rendered.localRefs ?? [],
     failed: rendered.failed,
     pending: enabled && !upToDate,
-    renderNow: (text, allow) => exporter.render(text, { allowExternalImages: allow }),
+    renderNow: (text, allow, images = localImages) =>
+      exporter.render(text, { allowExternalImages: allow, localImages: images }),
   };
 }
